@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish a signed build as the latest release (CI-validated, not device-certified)
+        description: Publish a direct APK (stable-signed release or temporary test prerelease)
         type: boolean
         default: true
 
@@ -194,24 +194,33 @@ jobs:
             cp app/build/outputs/apk/debug/app-debug.apk "$out/Kinetiq-test.apk"
             apk="$out/Kinetiq-test.apk"
             echo 'signed=false' >> "$GITHUB_OUTPUT"
-            echo '::warning::No persistent signing key; test artifact only. No public release.'
+            echo '::warning::No persistent signing key; this APK is for disposable testing only. Updates may require uninstalling it.'
           else
             echo '::error::Configure all four AURORA signing secrets, or none for a temporary test build.'
             exit 1
           fi
           tools="$ANDROID_HOME/build-tools/35.0.0"
-          "$tools/apksigner" verify --verbose --min-sdk-version 28 "$apk"
+          "$tools/apksigner" verify --verbose --print-certs --min-sdk-version 28 "$apk" > "$out/signature.txt"
+          cat "$out/signature.txt"
+          cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$out/signature.txt")
+          [[ "$cert" =~ ^[0-9a-fA-F]{64}$ ]]
+          echo "certificate=$cert" >> "$GITHUB_OUTPUT"
+          echo "filename=$(basename "$apk")" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(sha256sum "$apk" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "bytes=$(stat -c%s "$apk")" >> "$GITHUB_OUTPUT"
           badging=$("$tools/aapt" dump badging "$apk")
           grep -F "package: name='com.kinetiq.player.fireos' versionCode='$KINETIQ_BUILD_NUMBER'" <<< "$badging"
           version=$(sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p" <<< "$badging")
           [[ "$version" =~ ^[0-9][A-Za-z0-9._+-]{0,50}$ ]]
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          (cd "$out" && sha256sum "$(basename "$apk")" > SHA256.txt)
-      - name: Preserve build artifact
-        uses: actions/upload-artifact@v4
+      - name: Upload APK directly (no ZIP)
+        id: direct
+        uses: actions/upload-artifact@v7
         with:
-          name: Kinetiq-FireOS-APK
-          path: ${{ runner.temp }}/aurora-dist/*
+          path: ${{ runner.temp }}/aurora-dist/${{ steps.apk.outputs.filename }}
+          archive: false
+          overwrite: true
+          retention-days: 14
           if-no-files-found: error
       - name: Commit imported source after successful build
         id: commit
@@ -228,22 +237,100 @@ jobs:
             git push origin HEAD:main
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - name: Publish direct signed APK to GitHub Releases
-        if: steps.apk.outputs.signed == 'true' && (github.event_name == 'push' || inputs.publish)
+      - name: Publish direct APK to GitHub Releases
+        id: publish
+        if: github.event_name == 'push' || inputs.publish
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ steps.commit.outputs.sha }}
           VERSION_NAME: ${{ steps.apk.outputs.version }}
+          APK_FILENAME: ${{ steps.apk.outputs.filename }}
+          APK_SHA256: ${{ steps.apk.outputs.sha256 }}
+          APK_CERT: ${{ steps.apk.outputs.certificate }}
+          APK_BYTES: ${{ steps.apk.outputs.bytes }}
+          PERSISTENT_SIGNING: ${{ steps.apk.outputs.signed }}
         run: |
           set -euo pipefail
           [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$SOURCE_SHA" ]] || { echo 'main moved before release'; exit 1; }
-          # Reject publishing a build older than a previously published AURORA build.
-          old=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name' | sed -n 's/^aurora-build-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
-          [[ -z "$old" || "$KINETIQ_BUILD_NUMBER" -gt "$old" ]] || { echo 'Build number is not newer than published builds'; exit 1; }
-          tag="aurora-build-$KINETIQ_BUILD_NUMBER"
           out="$RUNNER_TEMP/aurora-dist"
-          # Draft first: users never get a latest release with a missing APK.
-          gh release create "$tag" "$out/Kinetiq.apk" "$out/SHA256.txt" --draft --target "$SOURCE_SHA" --title "Kinetiq Fire OS $VERSION_NAME (build $KINETIQ_BUILD_NUMBER)" --notes "Source: $SOURCE_SHA. Unit tests, lint and APK signature verification passed. Device acceptance not implied."
-          gh release edit "$tag" --draft=false --latest
-          echo "Direct APK: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/Kinetiq.apk" >> "$GITHUB_STEP_SUMMARY"
+          apk="$out/$APK_FILENAME"
+          [[ "$(sha256sum "$apk" | cut -d' ' -f1)" == "$APK_SHA256" ]]
+          notes="$RUNNER_TEMP/kinetiq-release-notes.md"
+          {
+            printf 'Kinetiq Fire OS %s — build %s\n\n' "$VERSION_NAME" "$KINETIQ_BUILD_NUMBER"
+            printf 'Source: %s\n\n' "$SOURCE_SHA"
+            printf 'Unit tests, lint and APK signature verification passed. Fire TV device acceptance is not implied.\n\n'
+            printf 'APK SHA-256: `%s`\n\nSigning certificate SHA-256: `%s`\n\nAPK size: %s bytes\n' "$APK_SHA256" "$APK_CERT" "$APK_BYTES"
+          } > "$notes"
+          if [[ "$PERSISTENT_SIGNING" == true ]]; then
+            [[ "$APK_FILENAME" == Kinetiq.apk ]]
+            # Keep stable releases monotonic, including the original release tag scheme.
+            old=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' | sed -n 's/^aurora-build-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
+            [[ -z "$old" || "$KINETIQ_BUILD_NUMBER" -gt "$old" ]] || { echo 'Build number is not newer than published builds'; exit 1; }
+            # Compare the certificate against the last stable release when recorded.
+            if [[ -n "$old" ]]; then
+              prior=$(gh release view "aurora-build-$old" --json body --jq .body | sed -n 's/^Signing certificate SHA-256: `\([0-9a-fA-F]*\)`$/\1/p' | head -1)
+              if [[ -n "$prior" && "${prior,,}" != "${APK_CERT,,}" ]]; then
+                echo '::error::Signing key changed; refusing an incompatible stable update.'; exit 1
+              fi
+            fi
+            tag="aurora-build-$KINETIQ_BUILD_NUMBER"
+            title="Kinetiq Fire OS $VERSION_NAME (build $KINETIQ_BUILD_NUMBER)"
+            flags=(--latest=false)
+          else
+            [[ "$APK_FILENAME" == Kinetiq-test.apk ]]
+            tag="aurora-test-$KINETIQ_BUILD_NUMBER"
+            title="Kinetiq Fire OS $VERSION_NAME — test build $KINETIQ_BUILD_NUMBER"
+            flags=(--prerelease --latest=false)
+            printf '\n**Temporary debug signing:** for initial testing only. Future builds may use a different key and require uninstalling this build, which deletes local app data. This release never replaces the latest stable APK.\n' >> "$notes"
+          fi
+          # Upload the single APK to a draft before making the release public.
+          gh release create "$tag" "$apk" --draft --target "$SOURCE_SHA" --title "$title" --notes-file "$notes" "${flags[@]}"
+          # Confirm exactly one asset and the expected byte length before publication.
+          gh release view "$tag" --json assets | python3 -c 'import json,sys; a=json.load(sys.stdin)["assets"]; assert len(a)==1 and a[0]["name"]==sys.argv[1] and a[0]["size"]==int(sys.argv[2]), a' "$APK_FILENAME" "$APK_BYTES"
+          if [[ "$PERSISTENT_SIGNING" == true ]]; then
+            gh release edit "$tag" --draft=false --latest=true
+          else
+            gh release edit "$tag" --draft=false --prerelease=true --latest=false
+          fi
+          echo "url=https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$APK_FILENAME" >> "$GITHUB_OUTPUT"
+          echo "release=https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_OUTPUT"
+      - name: Kinetiq build summary
+        if: always() && steps.apk.outcome == 'success'
+        shell: bash
+        env:
+          APK_FILENAME: ${{ steps.apk.outputs.filename }}
+          APK_VERSION: ${{ steps.apk.outputs.version }}
+          APK_SHA256: ${{ steps.apk.outputs.sha256 }}
+          APK_BYTES: ${{ steps.apk.outputs.bytes }}
+          APK_CERT: ${{ steps.apk.outputs.certificate }}
+          PERSISTENT_SIGNING: ${{ steps.apk.outputs.signed }}
+          ARTIFACT_URL: ${{ steps.direct.outputs.artifact-url }}
+          RELEASE_URL: ${{ steps.publish.outputs.url }}
+          RELEASE_PAGE: ${{ steps.publish.outputs.release }}
+          IMPORT_STATUS: ${{ steps.commit.outcome }}
+        run: |
+          set -euo pipefail
+          {
+            echo '## Kinetiq — Fire OS'
+            echo
+            printf '| Field | Result |\n|---|---|\n| Version | %s |\n| Build | %s |\n| APK | %s |\n| Size | %s bytes |\n| Source commit | %s |\n' "$APK_VERSION" "$KINETIQ_BUILD_NUMBER" "$APK_FILENAME" "$APK_BYTES" "$IMPORT_STATUS"
+            echo
+            if [[ -n "$RELEASE_URL" ]]; then
+              printf '**[Download %s directly](%s)** — no ZIP, works with Downloader on a public repository.\n\n' "$APK_FILENAME" "$RELEASE_URL"
+              printf '[Release notes](%s)\n\n' "$RELEASE_PAGE"
+              if [[ "$PERSISTENT_SIGNING" == true ]]; then
+                printf '[Permanent latest APK](https://github.com/%s/releases/latest/download/Kinetiq.apk)\n\n' "$GITHUB_REPOSITORY"
+              fi
+            else
+              echo 'No public release was published in this run.'
+            fi
+            if [[ -n "$ARTIFACT_URL" ]]; then
+              printf '[Raw Actions APK](%s) — requires GitHub sign-in; expires after 14 days.\n\n' "$ARTIFACT_URL"
+            fi
+            if [[ "$PERSISTENT_SIGNING" != true ]]; then
+              echo '**Temporary test signing:** configure all four AURORA signing secrets before storing important profile data. This build may require uninstalling before updating.'
+            fi
+            printf '\nSHA-256: `%s`\n\nCertificate SHA-256: `%s`\n' "$APK_SHA256" "$APK_CERT"
+          } >> "$GITHUB_STEP_SUMMARY"
