@@ -6,9 +6,9 @@ Owner decisions: Fire OS first, Netflix-inspired interface, separate profiles, n
 
 | Batch | Scope | State |
 | --- | --- | --- |
-| 01A | Native TV shell, profiles, profile-scoped persistence, declarative HTTPS catalogues, player, remote controls, CI | Source candidate; Android compilation and hardware validation pending |
-| 01B | Existing video module contracts, secure JavaScript sandbox, package integrity/trust, version manager, approved provider fixtures, all-source live search/pagination | Pending; highest priority |
-| 01C | Signature player polish, safe automatic same-episode recovery, server health, subtitle styling, media keys, seek controls, verified skip markers | Pending |
+| 01A | Native TV shell, profiles, profile-scoped persistence, declarative HTTPS catalogues, player, remote controls, CI | CI and owner launch passed; individual hardware tests pending |
+| 01B | Existing video module contracts, secure JavaScript sandbox, package integrity/trust, version manager, approved provider fixtures, all-source live search/pagination | Partial: default index, static package review, cache; runtime pending |
+| 01C | Signature player polish, safe automatic same-episode recovery, server health, subtitle styling, media keys, seek controls, verified skip markers | Partial: Kinetiq-native prompts; recovery and other player work pending |
 | 01D | Netflix-inspired cinematic discovery, responsive focus, metadata and episode artwork, trailers, genre browsing, recommendations | Partial initial rails; pending polish |
 | 01E | Personal media server integrations, authorized Live TV, EPG, source filters, title passport; separate local and module namespaces | Pending except declarative live stream category |
 | 01F | Profile avatars, language completeness, PIN/parental features, accessibility, watch history management, per-profile recommendations | Partial profile foundation |
@@ -24,3 +24,12 @@ The iOS RuntimeManifest requires video content, local JS mode, entry script, HTT
 ## Explicit scope exclusions
 
 Manga, reader UI/continuity, Manga RPC, offline media downloads, Hyperdrive offline queues and Quality Forge compression, Travel Vault offline storage, iOS-specific signing, iOS PiP bridge and touch-only interactions. TV-appropriate alternatives to mixed features remain pending. No silent deletion of reference records: the original ledger remains unchanged and ambiguous items are pending review. No claims of universal TV or source compatibility.
+
+## AURORA 01B.1 — Default module repository × Signature UI (0.2.0)
+
+- 01A: GitHub Actions run 46456868579 compiled/tested and published a direct APK; owner reported app launches on Fire TV. Feature-by-feature acceptance remains pending.
+- 01B.1: built-in Kinetiq-Modules index auto-refresh, cached last-known catalogue, video-only filtering, identity/version/digest manifest preflight, bounded non-executing package review and storage cleanup. Default repository is the owner's existing index. No module is certified playable by this step; duplicate conflicting IDs are excluded instead of guessing latest. Current observed repository contains 42 video candidates before filtering.
+- 01C partial: Kinetiq-owned dialog surfaces for player errors, audio/subtitles, servers, profile creation/editing, source entry, language, quality, history deletion and profile deletion. The Android Dialog is only a window host; the system keyboard and OS installation/security prompts remain system-owned. Media3 standard transport controls remain for now.
+- Preserve source identity, profile storage schema, direct catalogue playback and reactive rate gate. No manga or offline video downloads.
+- Next 01B.2: isolate JS execution and port the iOS fetch/timer bridge, bounded resource handling, runtime export invocation, discovery/details/episode/playback response mapping, reviewed trust and actual device certification. Test with authorized fixtures before enabling executable provider modules. No automatic arbitrary script execution in 01B.1.
+- Next subsequent: built-in updater and Identity Reborn icon/banner; maintain direct APK workflow and permanent signing.
