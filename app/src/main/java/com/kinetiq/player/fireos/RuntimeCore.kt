@@ -1,80 +1,99 @@
 package com.kinetiq.player.fireos
 
-import org.mozilla.javascript.Context
-import org.mozilla.javascript.ContextFactory
-import org.mozilla.javascript.ContextAction
-import org.mozilla.javascript.ScriptableObject
-import org.mozilla.javascript.Function
-import org.mozilla.javascript.BaseFunction
-import org.mozilla.javascript.Scriptable
+import com.dokar.quickjs.QuickJs
+import com.dokar.quickjs.QuickJsInterruptedException
+import com.dokar.quickjs.binding.asyncFunction
+import com.dokar.quickjs.binding.function
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.TimeoutCancellationException
+import java.util.concurrent.atomic.AtomicInteger
 
-/** Pure interpreter, no Java access. Network operations use an explicit callback in the isolated service. */
+/** Independently implemented QuickJS host. No reflection, device APIs, filesystem, or network in the isolated UID. */
 object RuntimeCore {
-    private val BOOTSTRAP="""
-      function fetchv2(url,headers,method,body,options){
-        return Promise.resolve().then(function(){
-          var r=JSON.parse(__kinetiqFetchNative(String(url),JSON.stringify(headers||{}),String(method||'GET'),String(body||''),JSON.stringify(options||{})));
-          if(r.error) throw new Error(r.error);
-          var h=r.headers||{}; Object.defineProperty(h,'get',{value:function(n){return h[String(n).toLowerCase()]||null;}});
-          Object.defineProperty(h,'has',{value:function(n){return h.get(n)!==null;}}); r.headers=h; r.text=function(){return Promise.resolve(r.body);}; r.json=function(){return Promise.resolve(JSON.parse(r.body));}; return r;
-        });
-      }
-      function fetch(url,options){options=options||{};return fetchv2(url,options.headers,options.method,options.body,{followRedirects:options.redirect!=='manual'});}
-    """.trimIndent()
-    private class Limit: Error("Runtime budget exceeded")
-    private class HandlerMissing: IllegalStateException("Handler missing")
-    private class PromiseFailed: IllegalStateException("Handler promise rejected")
-    private class PromisePending: IllegalStateException("Handler promise did not complete")
-    fun diagnostic(error:Throwable):String = when(error){
-        is Limit -> "JavaScript execution budget exceeded"
-        is HandlerMissing -> "Required JavaScript handler missing"
-        is PromiseFailed -> "JavaScript handler promise rejected"
-        is PromisePending -> "JavaScript promise did not complete"
-        is org.mozilla.javascript.EvaluatorException -> "JavaScript syntax unsupported or invalid"
-        is org.mozilla.javascript.EcmaError -> "JavaScript runtime API or type unsupported"
-        is org.mozilla.javascript.JavaScriptException -> "JavaScript handler threw an exception"
-        else -> "Runtime result invalid or unsupported"
-    }
     const val MAX_SCRIPT=256*1024
     const val MAX_RESULT=128*1024
-    val handlers=setOf("searchResults","extractDetails","extractEpisodes","extractStreamUrl","liveHome")
-    fun execute(script:String,handler:String,arg:String):String = run(script,handler,arg,false,null)
-    fun executeNetwork(script:String,handler:String,args:String,fetch:(String,String,String,String,String)->String):String = run(script,handler,args,true,fetch)
-    private fun run(script:String,handler:String,arg:String,array:Boolean,fetch:((String,String,String,String,String)->String)?):String {
-        require(script.length<=MAX_SCRIPT && arg.length<=8192 && handler in handlers)
-        val deadline=System.nanoTime()+if(fetch==null)2_000_000_000L else 25_000_000_000L
-        var instructions=0L
-        val factory=object:ContextFactory(){
-            override fun makeContext():Context=super.makeContext().apply{
-                optimizationLevel=-1;languageVersion=Context.VERSION_ES6;instructionObserverThreshold=1000
-                maximumInterpreterStackDepth=128;setClassShutter{false}
+    val handlers=setOf("searchResults","extractDetails","extractEpisodes","extractStreamUrl","liveHome","extractLiveEvent","discoveryHome","discoveryFeed")
+    private class Missing: IllegalStateException("Required JavaScript handler missing")
+    private class Incomplete: IllegalStateException("JavaScript handler returned no result")
+    private class Rejected: IllegalStateException("JavaScript handler rejected")
+    fun diagnostic(error:Throwable):String=when(error){
+        is QuickJsInterruptedException,is TimeoutCancellationException -> "QuickJS execution budget exceeded"
+        is Missing -> "Required JavaScript handler missing"
+        is Incomplete -> "JavaScript handler returned no result"
+        is Rejected -> "JavaScript handler threw or rejected"
+        is LinkageError -> "QuickJS native library unavailable for device ABI"
+        else -> "QuickJS syntax, runtime or response error"
+    }
+    private val BOOTSTRAP="""
+      globalThis.console=Object.freeze({log(){},warn(){},error(){},info(){},debug(){}});
+      globalThis.atob=s=>__kDecode(String(s));
+      globalThis.btoa=s=>__kEncode(String(s));
+      const __kTimers=new Map(); let __kTimerId=0;
+      globalThis.setTimeout=(fn,ms=0,...args)=>{
+        if(typeof fn!=='function'||__kTimers.size>=12||__kTimerId>=24)throw Error('Timer limit');
+        const id=++__kTimerId; __kTimers.set(id,true);
+        __kDelay(Math.max(0,Math.min(3000,Number(ms)||0))).then(()=>{if(__kTimers.delete(id))fn(...args);});return id;
+      };
+      globalThis.clearTimeout=id=>__kTimers.delete(id);
+      globalThis.clearInterval=globalThis.clearTimeout;
+      globalThis.setInterval=(fn,ms=0,...args)=>{
+        if(typeof fn!=='function'||__kTimers.size>=12||__kTimerId>=24)throw Error('Timer limit');
+        const id=++__kTimerId; __kTimers.set(id,true);let remaining=4;
+        const tick=()=>__kDelay(Math.max(10,Math.min(3000,Number(ms)||0))).then(()=>{
+          if(!__kTimers.has(id))return;fn(...args);if(--remaining>0&&__kTimers.has(id))tick();else __kTimers.delete(id);
+        });tick();return id;
+      };
+      const __kNormalizeHeaders=h=>{
+        if(!h)return {}; const out=Object.create(null);
+        if(Array.isArray(h)){for(const p of h)if(p&&p.length>=2)out[String(p[0])]=String(p[1]);}
+        else if(typeof h.forEach==='function')h.forEach((v,k)=>out[String(k)]=String(v));
+        else for(const k of Object.keys(h))out[k]=String(h[k]);return out;
+      };
+      globalThis.fetchv2=async function(url,headers,method,body,options){
+        const r=JSON.parse(await __kinetiqFetchNative(String(url),JSON.stringify(__kNormalizeHeaders(headers)),String(method||'GET'),body==null?'':String(body),JSON.stringify(options||{})));
+        if(r.error)throw Error(r.error);
+        const h=Object.create(null);for(const [k,v] of Object.entries(r.headers||{}))h[k.toLowerCase()]=String(v);
+        const keys=Object.keys(h);
+        Object.defineProperties(h,{get:{value:n=>h[String(n).toLowerCase()]??null},has:{value:n=>Object.prototype.hasOwnProperty.call(h,String(n).toLowerCase())},entries:{value:()=>keys.map(k=>[k,h[k]])[Symbol.iterator]()},forEach:{value:f=>keys.forEach(k=>f(h[k],k,h))}});
+        const bodyText=String(r.body??'');
+        return {status:Number(r.status),ok:!!r.ok,url:String(r.url||''),headers:h,body:bodyText,
+          text:async()=>bodyText,json:async()=>JSON.parse(bodyText),arrayBuffer:async()=>{
+            const binary=r.binary?bodyText:unescape(encodeURIComponent(bodyText));return Uint8Array.from(binary,c=>c.charCodeAt(0)&255).buffer;
+          }};
+      };
+      globalThis.fetch=(input,init={})=>fetchv2(input&&input.url?input.url:input,init.headers||(input&&input.headers),init.method||(input&&input.method),init.body,{followRedirects:init.redirect!=='manual',timeoutMs:init.timeoutMs,maxBytesHint:init.maxBytesHint});
+    """.trimIndent()
+    fun execute(script:String,handler:String,arg:String):String=run(script,handler,org.json.JSONArray(listOf(arg)).toString(),null)
+    fun executeNetwork(script:String,handler:String,args:String,fetch:(String,String,String,String,String)->String):String=run(script,handler,args,fetch)
+    private fun run(script:String,handler:String,args:String,fetch:((String,String,String,String,String)->String)?):String=runBlocking {
+        require(script.length<=MAX_SCRIPT&&args.length<=8192&&handler in handlers)
+        val q=QuickJs.create(Dispatchers.IO)
+        try {
+            q.memoryLimit=24L*1024*1024;q.maxStackSize=512L*1024;q.evaluationTimeoutMillis=if(fetch==null)1800 else 5000
+            val calls=AtomicInteger(0); val timers=AtomicInteger(0)
+            q.function<String>("__kArgs"){args}
+            q.function<String>("__kDecode"){a->val s=a.single() as String;require(s.length<=256*1024);java.util.Base64.getDecoder().decode(s.filterNot{it in " \t\r\n\u000c"}).toString(Charsets.ISO_8859_1)}
+            q.function<String>("__kEncode"){a->val s=a.single() as String;require(s.length<=256*1024&&s.all{it.code<=255});java.util.Base64.getEncoder().encodeToString(s.toByteArray(Charsets.ISO_8859_1))}
+            q.asyncFunction<Unit>("__kDelay"){a->require(timers.incrementAndGet()<=24);delay((a.single() as Number).toLong().coerceIn(0,3000))}
+            q.asyncFunction<String>("__kinetiqFetchNative"){a->require(a.size==5&&calls.incrementAndGet()<=12);val f=fetch?:error("Network unavailable in offline probe");f(a[0] as String,a[1] as String,a[2] as String,a[3] as String,a[4] as String)}
+            var output:String?=null;var state="pending"
+            q.function<Unit>("__kComplete"){a->if(state=="pending"){state=a[0] as String;output=a.getOrNull(1) as? String}}
+            withTimeout(if(fetch==null)2500L else 27000L){
+                // One evaluation: top-level declarations and native asynchronous jobs share a context.
+                // Only a fixed allowlisted handler is interpolated; all arguments are passed through a binding.
+                q.evaluate<Any?>(BOOTSTRAP+"\n;\n"+script+"\n;\n"+"""
+                    (async()=>{try {
+                        if(typeof $handler!=='function'){__kComplete('missing','');return;}
+                        const value=await $handler(...JSON.parse(__kArgs()));
+                        __kComplete('ok',JSON.stringify(value===undefined?null:value));
+                    }catch(e){__kComplete('error','');}})();
+                """.trimIndent())
             }
-            override fun observeInstructionCount(cx:Context,count:Int){instructions+=count;if(instructions>2_000_000||System.nanoTime()>deadline||Thread.currentThread().isInterrupted)throw Limit()}
-        }
-        return factory.call(ContextAction<String>{cx->
-            val scope=cx.initSafeStandardObjects()
-            cx.evaluateString(scope,"var globalThis = this; var console={log:function(){},warn:function(){},error:function(){}};", "bootstrap",1,null)
-            if(fetch!=null){
-                val bridge=object:BaseFunction(){
-                    override fun call(cx:Context,scope:Scriptable,thisObj:Scriptable,args:Array<out Any>):Any {
-                        require(args.size==5)
-                        return fetch(Context.toString(args[0]),Context.toString(args[1]),Context.toString(args[2]),Context.toString(args[3]),Context.toString(args[4]))
-                    }
-                }
-                bridge.parentScope=scope;bridge.prototype=ScriptableObject.getFunctionPrototype(scope)
-                ScriptableObject.putProperty(scope,"__kinetiqFetchNative",bridge)
-                cx.evaluateString(scope,BOOTSTRAP,"network-bootstrap",1,null)
-            }
-            cx.evaluateString(scope,script,"reviewed-module",1,null)
-            if(ScriptableObject.getProperty(scope,handler) !is Function)throw HandlerMissing()
-            ScriptableObject.putProperty(scope,"__kinetiqArg",arg)
-            // Fixed handler allowlist; never interpolate untrusted argument into JavaScript.
-            cx.evaluateString(scope,"var __kinetiqDone=false, __kinetiqResult='', __kinetiqFailed=false; Promise.resolve($handler.apply(null,${if(array) "JSON.parse(__kinetiqArg)" else "[__kinetiqArg]"})).then(function(v){__kinetiqResult=JSON.stringify(v);__kinetiqDone=true;},function(){__kinetiqFailed=true;__kinetiqDone=true;});","invoke",1,null)
-            cx.processMicrotasks()
-            if(!Context.toBoolean(ScriptableObject.getProperty(scope,"__kinetiqDone")))throw PromisePending()
-            if(Context.toBoolean(ScriptableObject.getProperty(scope,"__kinetiqFailed")))throw PromiseFailed()
-            val result=Context.toString(ScriptableObject.getProperty(scope,"__kinetiqResult"))
-            require(result.length<=MAX_RESULT&&result!="undefined"){"Invalid runtime result"};result
-        })
+            when(state){"missing"->throw Missing();"error"->throw Rejected();"ok"->Unit;else->throw Incomplete()}
+            requireNotNull(output).also{require(it.length<=MAX_RESULT)}
+        }finally{q.close()}
     }
 }

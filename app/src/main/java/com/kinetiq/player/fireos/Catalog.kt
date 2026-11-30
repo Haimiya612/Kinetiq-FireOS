@@ -15,7 +15,7 @@ internal fun JSONArray.objects(limit: Int = 500): List<JSONObject> = (0 until mi
 internal fun JSONObject.array(vararg names: String): JSONArray = names.firstNotNullOfOrNull { optJSONArray(it) } ?: JSONArray()
 internal fun sha(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
-data class Stream(val url: String, val label: String, val mime: String = "", val subtitles: List<Subtitle> = emptyList())
+data class Stream(val url: String, val label: String, val mime: String = "", val subtitles: List<Subtitle> = emptyList(), val headers: Map<String,String> = emptyMap())
 data class Subtitle(val url: String, val language: String, val mime: String)
 data class Episode(val id: String, val label: String, val streams: List<Stream>)
 data class Title(val source: String, val id: String, val name: String, val kind: String, val summary: String, val art: String, val episodes: List<Episode>, val moduleOrigin:String?=null) {

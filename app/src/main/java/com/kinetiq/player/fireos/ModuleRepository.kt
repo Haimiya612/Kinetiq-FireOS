@@ -51,13 +51,13 @@ object ModuleContract {
         require(!j.has("scriptUrl")&&!config.has("scriptUrl")&&runtime.optString("mode")=="local"&&runtime.optString("entry")=="index.js"&&Policy.https(config.optString("baseUrl"))!=null){"Unsupported runtime configuration"}
         require(caps.optInt("timeoutMs") in 500..30000&&caps.optInt("maxResponseBytes") in 1..8000000&&caps.optInt("homeMaxResults") in 1..100&&caps.optInt("maxConcurrentRequests") in 1..12){"Unsupported runtime limits"}
         val js=requireNotNull(script).toString(Charsets.UTF_8)
-        require(js.isNotBlank()&&'\uFFFD' !in js&&listOf("searchResults","extractDetails","extractEpisodes","extractStreamUrl").all{it in js}){"Missing expected handler names"}
+        require(js.isNotBlank()&&'\uFFFD' !in js&&listOf("searchResults","liveHome","discoveryHome").any{it in js}&&"extractStreamUrl" in js){"Missing expected handler names"}
         // Return validated entry text; execution remains isolated and explicitly user initiated.
         return ReviewedModule(js,config.getString("baseUrl"),caps.getInt("maxResponseBytes"),caps.getInt("timeoutMs"))
     }
 }
 class ModuleRepository(context:Context){
-    private val approvals=context.getSharedPreferences("kinetiq_module_approvals",Context.MODE_PRIVATE)
+    private val approvals=context.getSharedPreferences("kinetiq_module_approvals_v2",Context.MODE_PRIVATE)
     fun enabled(m:ModuleCandidate)=reviewed(m)&&approvals.getBoolean(m.digest,false)
     fun setEnabled(m:ModuleCandidate,value:Boolean){require(!value||reviewed(m));approvals.edit().putBoolean(m.digest,value).apply()}
     private val cache=File(context.filesDir,"module-index.json")

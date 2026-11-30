@@ -1,6 +1,11 @@
 package com.kinetiq.player.fireos
 
 import android.app.Activity
+import android.app.PendingIntent
+import android.content.Context
+import android.content.SharedPreferences
+import android.content.pm.PackageInstaller
+import android.os.Build
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -20,6 +25,8 @@ class UpdateCenter(private val activity:Activity,private val changed:()->Unit) {
     private val partial=File(directory,"Kinetiq.part")
     private val pm=activity.packageManager
     private val preferences=activity.getSharedPreferences("kinetiq_update_preferences",android.content.Context.MODE_PRIVATE)
+    private val installPreferences=activity.getSharedPreferences(UpdateInstallReceiver.PREFS,Context.MODE_PRIVATE)
+    private val installListener=SharedPreferences.OnSharedPreferenceChangeListener { _,key -> if(key=="message"&&!closed)activity.runOnUiThread{status=installPreferences.getString("message",status)?:status;changed()} }
     val autoDownload:Boolean get()=preferences.getBoolean("autoDownload",false)
     fun setAutoDownload(value:Boolean){preferences.edit().putBoolean("autoDownload",value).apply();if(value&&offer?.test==false&&!isReady()&&!busy)download()}
 
@@ -73,11 +80,43 @@ class UpdateCenter(private val activity:Activity,private val changed:()->Unit) {
         }catch(e:Exception){partial.delete();apk.delete();finish("APK download or integrity/signing verification failed. Check free space and retry. Existing Kinetiq and profiles are unchanged.")}
     }}
     fun isReady()=ready&&apk.isFile
-    fun install(){if(!isReady()||busy)return;try{if(!pm.canRequestPackageInstalls()){activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:${activity.packageName}")));status="Allow Kinetiq to install apps, then return and select Install update again.";changed();return}
+    fun install(){
+        if(!isReady()||busy||closed)return
+        try{
+            if(!pm.canRequestPackageInstalls()){activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:${activity.packageName}")));status="Allow Kinetiq to install apps, then return and select Install update again.";changed();return}
+            val previous=installPreferences.getInt("session",-1)
+            if(previous>=0&&pm.packageInstaller.getSessionInfo(previous)!=null){status="Installation already pending. Complete confirmation or use the standard installer.";changed();return}
+            val item=offer?:return;busy=true;status="Preparing verified APK installation…";changed()
+            io.execute{
+                var sessionId=-1
+                try{
+                    // Recheck the archive immediately before passing it to the platform installer.
+                    val digest=MessageDigest.getInstance("SHA-256");apk.inputStream().use{input->val buf=ByteArray(32768);while(true){val n=input.read(buf);if(n<0)break;digest.update(buf,0,n)}}
+                    require(apk.length()==item.bytes&&digest.digest().joinToString(""){"%02x".format(it)}==item.sha)
+                    val info=pm.getPackageArchiveInfo(apk.absolutePath,PackageManager.GET_SIGNING_CERTIFICATES)?:error("Invalid APK")
+                    require(info.packageName==activity.packageName&&info.longVersionCode==item.build&&info.longVersionCode>build&&cert(info)==cert(installed))
+                    val params=PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply{setAppPackageName(activity.packageName);setSize(apk.length());if(Build.VERSION.SDK_INT>=31)setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)}
+                    sessionId=pm.packageInstaller.createSession(params)
+                    pm.packageInstaller.openSession(sessionId).use{session->
+                        session.openWrite("base.apk",0,apk.length()).use{out->apk.inputStream().use{it.copyTo(out)};session.fsync(out)}
+                        val intent=Intent(activity,UpdateInstallReceiver::class.java).setAction(UpdateInstallReceiver.ACTION)
+                        val flags=PendingIntent.FLAG_UPDATE_CURRENT or if(Build.VERSION.SDK_INT>=31)PendingIntent.FLAG_MUTABLE else 0
+                        val callback=PendingIntent.getBroadcast(activity,sessionId,intent,flags)
+                        check(installPreferences.edit().putInt("session",sessionId).putString("message","Waiting for Fire OS installer…").commit())
+                        session.commit(callback.intentSender)
+                    }
+                    finish(installPreferences.getString("message","Waiting for Fire OS installation confirmation.")?:"Waiting for Fire OS installation confirmation.")
+                }catch(e:Exception){if(sessionId>=0)runCatching{pm.packageInstaller.abandonSession(sessionId)};installPreferences.edit().remove("session").apply();finish("Session installer could not start. Use Standard installer below; keep Kinetiq installed.")}
+            }
+        }catch(e:Exception){busy=false;status="Fire OS could not prepare installation. Use Standard installer below.";changed()}
+    }
+    fun installLegacy(){if(!isReady()||busy)return;try{
+        val prior=installPreferences.getInt("session",-1);if(prior>=0)runCatching{pm.packageInstaller.abandonSession(prior)};installPreferences.edit().remove("session").apply()
+        if(!pm.canRequestPackageInstalls()){activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:${activity.packageName}")));return}
         val uri=FileProvider.getUriForFile(activity,"${activity.packageName}.updates",apk)
         activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));status="Complete installation in the Fire OS confirmation screen.";changed()
-    }catch(e:Exception){status="Fire OS could not open the installer. Use Downloader as a fallback.";changed()}}
+    }catch(e:Exception){status="Fire OS could not open the standard installer. Use Downloader as a fallback.";changed()}}
     fun clean(){if(busy)return;apk.delete();partial.delete();ready=false;status="Temporary APK removed.";changed()}
-    fun close(){closed=true;io.shutdownNow()}
-    init { directory.mkdirs();partial.delete();apk.delete() }
+    fun close(){closed=true;installPreferences.unregisterOnSharedPreferenceChangeListener(installListener);io.shutdownNow()}
+    init { directory.mkdirs();partial.delete();apk.delete();installPreferences.registerOnSharedPreferenceChangeListener(installListener) }
 }

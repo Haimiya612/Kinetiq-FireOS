@@ -25,3 +25,9 @@
 ## 0.5.0 ASCENSION II compiler hotfix
 - GitHub CI build 100801 failed at ModuleBridge.kt:59: OkHttp 4.12.0 Dns is not a functional interface. Replaced lambda construction with an explicit object implementing lookup(String): List<InetAddress>. Same-origin and public-address restrictions remain unchanged. Version 0.5.0 retained for the failed release candidate.
 - Full Android CI remains required.
+
+
+## 0.6.0 QUANTUM validation
+- Source based on 0.5.1 delivery ZIP; GitHub confirmed stable 0.5.1 and matching 0.5.0 signer. Compared original workflow SHA to current repository: a5f6488f1d63ced817745c5797addb17e4135340. New workflow is a separate file preserving signing and release metadata.
+- Kotlin PSI syntax parse: 39 .kt/.kts files, zero syntax errors. Node mock of the exact embedded JS adapter: 11 assertions passed (not QuickJS/JNI). Kotlin portable policy: 15 assertions passed; update selection: 9 assertions passed. New JUnit fixtures included for CI, not executed locally.
+- Android Gradle, SDK and QuickJS artifacts unavailable locally; no Android typecheck, lint, APK build, JNI or live source playback certified. ZIP/YAML/XML integrity checked separately. No remote write.

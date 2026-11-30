@@ -4,7 +4,7 @@ import android.os.*
 
 /** One-shot isolated handler with optional, explicitly scoped network broker. */
 class RuntimeProbe(private val context:Context){
-    private val broker=java.util.concurrent.Executors.newSingleThreadExecutor();private val main=Handler(Looper.getMainLooper());private var connection:ServiceConnection?=null;private var generation=0
+    private val broker=java.util.concurrent.Executors.newSingleThreadExecutor();private val main=Handler(Looper.getMainLooper());private var connection:ServiceConnection?=null;@Volatile private var generation=0
     var lastNetworkDiagnostic:String="";private set
     fun close(){generation++;main.removeCallbacksAndMessages(null);connection?.let{runCatching{context.unbindService(it)}};connection=null}
     fun run(script:String,handler:String,arg:String,finished:(Boolean,String)->Unit)=start(script,handler,arg,null,finished)
@@ -15,7 +15,7 @@ class RuntimeProbe(private val context:Context){
         fun complete(ok:Boolean,value:String){if(connection==null||generation!=attempt)return;lastNetworkDiagnostic=bridge?.diagnostic.orEmpty();close();finished(ok,if(!ok&&lastNetworkDiagnostic.isNotBlank()) "$value • $lastNetworkDiagnostic" else value)}
         val receiver=Messenger(Handler(Looper.getMainLooper()){msg->
             if(generation!=attempt)return@Handler true
-            if(msg.what==3&&bridge!=null){val d=msg.data;val target=msg.replyTo;broker.execute{val result=bridge.fetch(d.getString("url")?:"",d.getString("headers")?:"{}",d.getString("method")?:"",d.getString("body")?:"",d.getString("options")?:"{}");runCatching{target?.send(Message.obtain(null,4).apply{data=Bundle().apply{putString("request",d.getString("request"));putString("result",result)}})}}}
+            if(msg.what==3&&bridge!=null){val d=msg.data;val target=msg.replyTo;broker.execute{if(generation!=attempt)return@execute;val result=bridge.fetch(d.getString("url")?:"",d.getString("headers")?:"{}",d.getString("method")?:"",d.getString("body")?:"",d.getString("options")?:"{}");runCatching{target?.send(Message.obtain(null,4).apply{data=Bundle().apply{putString("request",d.getString("request"));putString("result",result)}})}}}
             else if(msg.what==2)complete(msg.data.getBoolean("ok"),msg.data.getString("result")?:"");true})
         val c=object:ServiceConnection{
             override fun onServiceConnected(name:ComponentName,binder:IBinder){try{Messenger(binder).send(Message.obtain(null,1).apply{replyTo=receiver;data=Bundle().apply{putBoolean("network",bridge!=null);putString("script",script);putString("handler",handler);putString("arg",arg)}})}catch(e:Exception){complete(false,"Runtime connection failed")}}
