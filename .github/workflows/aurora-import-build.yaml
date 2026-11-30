@@ -1,0 +1,244 @@
+name: AURORA - Import, Build and Release
+
+# Install once at .github/workflows/aurora-import-build.yml.
+# Owner-trusted complete source snapshots only. No PR/untrusted fork triggers.
+on:
+  push:
+    branches: [main]
+    paths: [Kinetiq-FireOS-update.zip]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a signed build as the latest release (CI-validated, not device-certified)
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+concurrency:
+  group: aurora-main-import-build
+  cancel-in-progress: false
+
+jobs:
+  aurora:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Validate and stage complete source snapshot
+        id: importer
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re, shutil, stat, subprocess, tempfile, zipfile
+          from pathlib import Path
+          root = Path.cwd().resolve()
+          archive = root / 'Kinetiq-FireOS-update.zip'
+          required = {'app/build.gradle.kts', 'app/src/main/AndroidManifest.xml',
+                      'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties',
+                      'docs/ROADMAP.md'}
+          folders = {'app', 'docs', 'tests', 'examples', 'gradle', 'scripts'}
+          roots = {'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties',
+                   'gradlew', 'gradlew.bat', '.gitignore', '.gitattributes',
+                   'README.md', 'LICENSE', 'COPYRIGHT.md', 'NOTICE.md', 'EULA.md',
+                   'TRADEMARK.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'release-notes.json'}
+          def managed(p):
+              return p in roots or ('/' in p and p.split('/')[0] in folders)
+          def git(*args):
+              return subprocess.check_output(['git', *args], cwd=root)
+          def output(name, value):
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as f: f.write(f'{name}={value}\n')
+          def validate_project(paths):
+              missing = required - paths
+              if missing: raise SystemExit(f'Incomplete FireOS snapshot: {sorted(missing)}')
+              if not any(p.startswith('app/src/main/') and p.endswith('.kt') for p in paths):
+                  raise SystemExit('Missing native Kotlin source')
+              if not any(p.startswith('app/src/test/') and p.endswith('.kt') for p in paths):
+                  raise SystemExit('Missing Kotlin unit tests')
+          if not archive.is_file():
+              if os.environ['EVENT_NAME'] != 'workflow_dispatch':
+                  raise SystemExit('Missing Kinetiq-FireOS-update.zip')
+              validate_project({p.decode() for p in git('ls-files', '-z').split(b'\0') if p})
+              output('imported', 'false')
+              print('Manual rebuild of existing source; no ZIP present.')
+              raise SystemExit(0)
+          if archive.is_symlink() or archive.stat().st_size > 95*1024*1024:
+              raise SystemExit('Unsafe or oversized ZIP')
+          with tempfile.TemporaryDirectory(prefix='aurora-import-') as tmp:
+              stage = Path(tmp)
+              with zipfile.ZipFile(archive) as z:
+                  entries = z.infolist()
+                  if len(entries) > 12000 or sum(x.file_size for x in entries) > 512*1024*1024:
+                      raise SystemExit('ZIP expansion limit exceeded')
+                  files = [x for x in entries if not x.is_dir()]
+                  if not files: raise SystemExit('Empty archive')
+                  top = {x.filename.split('/')[0] for x in files}
+                  prefix = ''
+                  if len(top) == 1:
+                      first = next(iter(top))
+                      if re.fullmatch(r'Kinetiq-FireOS(?:-[A-Za-z0-9._-]+)?', first) and all(x.filename.startswith(first+'/') for x in files):
+                          prefix = first+'/'
+                  seen, accepted, skipped = set(), {}, []
+                  for x in entries:
+                      name = x.filename.rstrip('/') if x.is_dir() else x.filename
+                      parts = name.split('/')
+                      if '\\' in name or any(ord(c)<32 or ord(c)==127 for c in name) or any(p in ('', '.', '..') or p.casefold()=='.git' or ':' in p for p in parts):
+                          raise SystemExit(f'Unsafe ZIP path: {name!r}')
+                      mode = x.external_attr >> 16
+                      if x.flag_bits & 1 or stat.S_IFMT(mode) not in (0, stat.S_IFDIR if x.is_dir() else stat.S_IFREG):
+                          raise SystemExit(f'Unsupported ZIP entry: {name!r}')
+                      if x.is_dir(): continue
+                      p = name[len(prefix):] if prefix else name
+                      if p.casefold() in seen: raise SystemExit(f'Duplicate path: {p}')
+                      seen.add(p.casefold())
+                      if any(v in ('__MACOSX', '.DS_Store', '__pycache__') or v.startswith('._') for v in p.split('/')): continue
+                      if p.startswith('.github/workflows/'):
+                          skipped.append(p); continue
+                      if any(v.casefold() in ('.gradle', 'build', '.idea', 'local.properties', '.env', 'key.properties', 'signing.properties') or v.lower().endswith(('.jks','.keystore','.p12','.pfx','.pem','.key','.apk','.aab')) for v in p.split('/')):
+                          raise SystemExit(f'Build output or possible signing material in ZIP: {p}')
+                      if not managed(p): raise SystemExit(f'Unrecognized snapshot path (review importer): {p}')
+                      accepted[p] = x
+                  validate_project(set(accepted))
+                  if z.testzip() is not None: raise SystemExit('ZIP CRC validation failed')
+                  for p,x in accepted.items():
+                      dest = stage / p
+                      dest.parent.mkdir(parents=True, exist_ok=True)
+                      with z.open(x) as src, dest.open('wb') as dst: shutil.copyfileobj(src,dst)
+                      if p=='gradlew': dest.chmod(0o755)
+              paths = set(accepted)
+              # Protect repository workflows, signing secrets, and non-project paths.
+              for p in paths:
+                  dest=root/p
+                  if dest.is_symlink() or (dest.exists() and not dest.is_file()): raise SystemExit(f'Unsafe destination {p}')
+                  for parent in dest.parents:
+                      if parent==root: break
+                      if parent.is_symlink() or (parent.exists() and not parent.is_dir()): raise SystemExit(f'Unsafe parent {parent}')
+              tracked = {p.decode() for p in git('ls-files','-z').split(b'\0') if p}
+              stale = sorted(p for p in tracked if managed(p) and p not in paths)
+              for p in stale:
+                  dest=root/p
+                  if any(a.is_symlink() for a in dest.parents if a!=root): raise SystemExit(f'Unsafe stale parent {p}')
+                  subprocess.run(['git','rm','--',p], check=True)
+              for p in sorted(paths):
+                  dest=root/p; dest.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copy2(stage/p,dest)
+              ordered=sorted(paths)
+              for i in range(0,len(ordered),100):
+                  subprocess.run(['git','add','-f','--',*ordered[i:i+100]],check=True)
+              subprocess.run(['git','rm','--',archive.name],check=True)
+              print(f'Staged {len(paths)} source files; removed {len(stale)} stale tracked project files.')
+              print('Protected workflow files:', ', '.join(skipped) or '(none)')
+          output('imported','true')
+          PY
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Allocate build identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Reserve a range above the original AURORA 01A run-number versionCode.
+          [[ "$GITHUB_RUN_ATTEMPT" -lt 100 ]]
+          build=$((100000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
+          [[ "$build" -le 2100000000 ]]
+          echo "KINETIQ_BUILD_NUMBER=$build" >> "$GITHUB_ENV"
+      - name: Unit tests and lint
+        run: gradle --no-daemon :app:testDebugUnitTest :app:lintDebug
+      - name: Build and verify APK
+        id: apk
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.AURORA_KEYSTORE_B64 }}
+          KINETIQ_KEYSTORE_PASSWORD: ${{ secrets.AURORA_KEYSTORE_PASSWORD }}
+          KINETIQ_KEY_ALIAS: ${{ secrets.AURORA_KEY_ALIAS }}
+          KINETIQ_KEY_PASSWORD: ${{ secrets.AURORA_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/aurora-dist"
+          mkdir -p "$out"
+          count=0
+          for value in "$KEYSTORE_B64" "$KINETIQ_KEYSTORE_PASSWORD" "$KINETIQ_KEY_ALIAS" "$KINETIQ_KEY_PASSWORD"; do
+            if [[ -n "$value" ]]; then count=$((count+1)); fi
+          done
+          if [[ "$count" == 4 ]]; then
+            export KINETIQ_KEYSTORE_PATH="$RUNNER_TEMP/aurora.jks"
+            trap 'rm -f "$KINETIQ_KEYSTORE_PATH"' EXIT
+            umask 077
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KINETIQ_KEYSTORE_PATH"
+            unset KEYSTORE_B64
+            gradle --no-daemon :app:assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "$out/Kinetiq.apk"
+            apk="$out/Kinetiq.apk"
+            echo 'signed=true' >> "$GITHUB_OUTPUT"
+          elif [[ "$count" == 0 ]]; then
+            gradle --no-daemon :app:assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$out/Kinetiq-test.apk"
+            apk="$out/Kinetiq-test.apk"
+            echo 'signed=false' >> "$GITHUB_OUTPUT"
+            echo '::warning::No persistent signing key; test artifact only. No public release.'
+          else
+            echo '::error::Configure all four AURORA signing secrets, or none for a temporary test build.'
+            exit 1
+          fi
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose --min-sdk-version 28 "$apk"
+          badging=$("$tools/aapt" dump badging "$apk")
+          grep -F "package: name='com.kinetiq.player.fireos' versionCode='$KINETIQ_BUILD_NUMBER'" <<< "$badging"
+          version=$(sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p" <<< "$badging")
+          [[ "$version" =~ ^[0-9][A-Za-z0-9._+-]{0,50}$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          (cd "$out" && sha256sum "$(basename "$apk")" > SHA256.txt)
+      - name: Preserve build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kinetiq-FireOS-APK
+          path: ${{ runner.temp }}/aurora-dist/*
+          if-no-files-found: error
+      - name: Commit imported source after successful build
+        id: commit
+        shell: bash
+        env:
+          IMPORTED: ${{ steps.importer.outputs.imported }}
+        run: |
+          set -euo pipefail
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]] || { echo 'main moved; refusing stale build publication. Run again on current main.'; exit 1; }
+          if [[ "$IMPORTED" == true ]]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "Import Kinetiq-FireOS source (build $KINETIQ_BUILD_NUMBER)"
+            git push origin HEAD:main
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Publish direct signed APK to GitHub Releases
+        if: steps.apk.outputs.signed == 'true' && (github.event_name == 'push' || inputs.publish)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ steps.commit.outputs.sha }}
+          VERSION_NAME: ${{ steps.apk.outputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$SOURCE_SHA" ]] || { echo 'main moved before release'; exit 1; }
+          # Reject publishing a build older than a previously published AURORA build.
+          old=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name' | sed -n 's/^aurora-build-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
+          [[ -z "$old" || "$KINETIQ_BUILD_NUMBER" -gt "$old" ]] || { echo 'Build number is not newer than published builds'; exit 1; }
+          tag="aurora-build-$KINETIQ_BUILD_NUMBER"
+          out="$RUNNER_TEMP/aurora-dist"
+          # Draft first: users never get a latest release with a missing APK.
+          gh release create "$tag" "$out/Kinetiq.apk" "$out/SHA256.txt" --draft --target "$SOURCE_SHA" --title "Kinetiq Fire OS $VERSION_NAME (build $KINETIQ_BUILD_NUMBER)" --notes "Source: $SOURCE_SHA. Unit tests, lint and APK signature verification passed. Device acceptance not implied."
+          gh release edit "$tag" --draft=false --latest
+          echo "Direct APK: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/Kinetiq.apk" >> "$GITHUB_STEP_SUMMARY"
