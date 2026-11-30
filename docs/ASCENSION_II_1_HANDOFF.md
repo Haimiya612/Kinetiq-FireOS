@@ -1,0 +1,7 @@
+# ASCENSION II.1 — Device diagnostics / signing transition
+
+0.5.0 build 100901 is the first published stable signed release; certificate prefix `6322d902b7dc43c5`. Earlier 0.4.1 test signer `18a3990d` is different. Android cannot install across these identities. Do not remove a working signed app; if still on a temporary build, migrate once only after accepting the loss of local profile data.
+
+0.5.1 is an intentionally small follow-up for the first same-signer OTA trial. The default Search tab now opens module search, shows enabled count, instructions and source diagnostics (fixed categories only, no response contents or request URLs). Runtime syntax errors, missing handlers, rejected promises, network origin/method restrictions, response caps and HTTP statuses are differentiated where observable. A successful empty result is not a successful compatibility certification. Existing bridge restrictions, signing, source approvals and isolated service remain unchanged. No general JavaScript compatibility fix is claimed.
+
+Acceptance: install 0.5.0 stable first; keep it installed. Publish 0.5.1 with the same four secrets. Check and download in Update Center, approve install and confirm profiles/history preserved. In 0.5.1, check module enabled count, search a title from a known approved module, open Source diagnostics and report module name and fixed diagnostic text. Full Android CI and physical acceptance pending.

@@ -8,5 +8,13 @@ fun main(){
     check(args=="[\"ep\",\"dub\"]")
     check(runCatching{RuntimeCore.executeNetwork("function searchResults(q){return fetch(q)}","searchResults","[\"test\"]"){_,_,_,_,_->"{\"error\":\"Denied\"}"}}.isFailure)
     check(RuntimeCore.executeNetwork("function searchResults(q){return typeof Packages;}","searchResults","[]"){_,_,_,_,_->error("Unexpected request")}=="\"undefined\"")
-    println("ASCENSION II: 5 bridge assertions passed")
+    val missing=runCatching{RuntimeCore.execute("var x=1;","searchResults","x")}.exceptionOrNull()!!
+    check(RuntimeCore.diagnostic(missing)=="Required JavaScript handler missing")
+    val syntax=runCatching{RuntimeCore.execute("function searchResults( {","searchResults","x")}.exceptionOrNull()!!
+    check(RuntimeCore.diagnostic(syntax)=="JavaScript syntax unsupported or invalid")
+    val reject=runCatching{RuntimeCore.executeNetwork("function searchResults(q){return fetch(q)}","searchResults","[\"test\"]"){_,_,_,_,_->"{\"error\":\"Denied\"}"}}.exceptionOrNull()!!
+    check(RuntimeCore.diagnostic(reject)=="JavaScript handler promise rejected")
+    val has=RuntimeCore.executeNetwork("function searchResults(q){return fetch(q).then(function(r){return r.headers.has('CONTENT-TYPE');});}","searchResults","[\"x\"]"){_,_,_,_,_->reply}
+    check(has=="true")
+    println("ASCENSION II.1: 9 bridge assertions passed")
 }

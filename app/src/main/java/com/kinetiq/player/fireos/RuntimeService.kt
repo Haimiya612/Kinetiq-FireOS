@@ -25,7 +25,7 @@ class RuntimeService:Service(){
                     val response=responses.poll(8,TimeUnit.SECONDS)?:error("Network broker timed out");require(response.first==request){"Stale network reply"};response.second
                 }
             }
-            val answer=Message.obtain(null,2).apply{data=Bundle().apply{putBoolean("ok",result.isSuccess);putString("result",result.getOrNull()?:"Runtime rejected the request or needs an unsupported bridge.")}}
+            val answer=Message.obtain(null,2).apply{data=Bundle().apply{putBoolean("ok",result.isSuccess);putString("result",result.getOrNull()?:RuntimeCore.diagnostic(result.exceptionOrNull()?:IllegalStateException()))}}
             runCatching{reply.send(answer)}
         };true
     }) }

@@ -14,6 +14,7 @@ class ModuleBridge(private val module:ReviewedModule) {
     private val started=System.nanoTime()
     private var requests=0
     private var denied=false
+    @Volatile var diagnostic:String="No network request issued";private set
     private val client=mediaClient(module.base, false)
     fun fetch(url:String,headers:String,method:String,body:String,options:String):String=try {
         require(!denied && ++requests<=8 && System.nanoTime()-started<22_000_000_000L){"Request budget exhausted"}
@@ -22,7 +23,7 @@ class ModuleBridge(private val module:ReviewedModule) {
         val h=JSONObject(headers);val opts=JSONObject(options)
         val cap=minOf(module.maxBytes,96*1024,opts.optInt("maxBytesHint",96*1024).coerceAtLeast(1024))
         val timeout=minOf(module.timeout,6000,opts.optInt("timeoutMs",6000).coerceAtLeast(500))
-        var target=allowed(url)
+        var target=allowed(url);diagnostic="HTTPS request in progress"
         var answer:JSONObject?=null
         for(step in 0..3){
             val b=Request.Builder().url(target).method(method,null)
@@ -34,12 +35,13 @@ class ModuleBridge(private val module:ReviewedModule) {
             }
             val call=client.newCall(b.build());call.timeout().timeout(timeout.toLong(),TimeUnit.MILLISECONDS)
             val redirect=call.execute().use { r ->
+                diagnostic="HTTP ${r.code}"
                 if(r.code in listOf(401,403,429,503))denied=true
                 val location=r.header("Location")
                 if(r.code in listOf(301,302,303,307,308)&&location!=null&&opts.optBoolean("followRedirects",true)) {
                     allowed(URI(target).resolve(location).toString())
                 } else {
-                    val raw=r.body;val out=java.io.ByteArrayOutputStream();if(raw!=null){require(raw.contentLength()<=cap);raw.byteStream().use{input->val buf=ByteArray(4096);while(true){val n=input.read(buf);if(n<0)break;require(out.size()+n<=cap){"Response exceeds bridge limit"};out.write(buf,0,n)}}}
+                    val raw=r.body;val out=java.io.ByteArrayOutputStream();if(raw!=null){require(raw.contentLength()<=cap){"Response exceeds bridge limit"};raw.byteStream().use{input->val buf=ByteArray(4096);while(true){val n=input.read(buf);if(n<0)break;require(out.size()+n<=cap){"Response exceeds bridge limit"};out.write(buf,0,n)}}}
                     val resultHeaders=JSONObject();for(k in listOf("Content-Type","Location","Retry-After"))r.header(k)?.let{resultHeaders.put(k.lowercase(),it.take(2048))}
                     answer=JSONObject().put("status",r.code).put("ok",r.isSuccessful).put("url",target).put("headers",resultHeaders).put("body",out.toString("UTF-8"));null
                 }
@@ -48,7 +50,21 @@ class ModuleBridge(private val module:ReviewedModule) {
             target=redirect
         }
         requireNotNull(answer).toString().also{require(it.length<=180000)}
-    } catch(e:Exception){JSONObject().put("error", "Request refused or unavailable: ${e.javaClass.simpleName}").toString()}
+    } catch(e:Exception){
+        diagnostic=when{
+            e.message=="Only approved HTTPS origin permitted" -> "Cross-origin or non-HTTPS request refused"
+            e.message=="Only read-only requests supported" -> "Unsupported request method or body"
+            e.message=="Unsupported request header" -> "Unsupported request header"
+            e.message=="Request budget exhausted" -> "Request budget exhausted or source cooldown"
+            e.message=="Response exceeds bridge limit" -> "Response size limit exceeded"
+            e is java.net.UnknownHostException -> "DNS or public address validation failed"
+            e is java.net.SocketTimeoutException || e is java.io.InterruptedIOException -> "Network request timed out"
+            e is javax.net.ssl.SSLException -> "TLS verification failed"
+            e is java.io.IOException -> "Network connection failed"
+            else -> "Request parameters or response exceeded bridge limits"
+        }
+        JSONObject().put("error",diagnostic).toString()
+    }
     private fun allowed(value:String):String {
         val u=URI(base.resolve(value).toString());require(Policy.https(u.toString())!=null&&u.host.equals(base.host,true)&&u.port in listOf(-1,443)&&base.port in listOf(-1,443)){"Only approved HTTPS origin permitted"};return u.toASCIIString()
     }

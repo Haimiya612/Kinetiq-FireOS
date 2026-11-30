@@ -27,6 +27,7 @@ class UpdateCenter(private val activity:Activity,private val changed:()->Unit) {
     val version:String get()=installed.versionName?:"0.0.0"
     val build:Long get()=installed.longVersionCode
     private fun cert(info:PackageInfo):String {val signers=info.signingInfo?.apkContentsSigners?:error("Missing signing identity");require(signers.size==1);return ModuleContract.digest(signers.single().toByteArray())}
+    val signerPrefix:String get()=runCatching{cert(installed).take(16)}.getOrDefault("Unavailable")
     var status="Check for a new stable Kinetiq release.";private set
     var offer:UpdateOffer?=null;private set
     var busy=false;private set

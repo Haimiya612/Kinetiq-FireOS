@@ -77,3 +77,7 @@ Baseline: owner-uploaded FireOS 0.4.1 and iOS 1.2.5 build 13. All 74 Swift inven
 - Signature: independent seek presets 5/10/15/30/60, per-profile audio/subtitle preferences, Binge Guard (direct multi-episode session), incognito progress suppression. Preserve custom player/dialogs, RGB Studio and all 14 palettes. Full theme layout, Motionverse, identity overhaul and Live TV EPG remain open.
 - OTA: 15-minute foreground polling, direct navigation shortcut, optional automatic download of compatible stable updates (default off), verification unchanged, explicit native install required. No silent installation. Keep signed GitHub release V3 workflow unchanged. Owner confirmed permanent signing, actual matching 0.4.1→0.5.0 OTA acceptance pending.
 - Nexus: pure server-revision conflict reducer prototype (favorite tombstones, intentional rewind, history reset and profile separation). Continuous Cloudflare sync, pairing, encryption, iOS client migration, and deployment remain unfinished. No cloud requests in this update.
+
+### ASCENSION II.1 (0.5.1)
+
+Device diagnostics and same-signer OTA trial. The default Search tab opens module search, distinguishes enabled and reviewed packages, and reports per-source runtime/network/result outcomes. Update Center displays the installed signing certificate prefix. No broader runtime certification is claimed; preserve all existing restrictions and workflow.

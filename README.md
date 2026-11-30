@@ -1,6 +1,6 @@
 # Kinetiq-FireOS · AURORA ASCENSION II
 
-Kotlin-native Fire TV source candidate. Version 0.5.0; package `com.kinetiq.player.fireos`. Primary target: Fire TV Stick 3rd Gen (AFTSSS), Fire OS 7, API 28, 32-bit device. Netflix-inspired, original Kinetiq branding, no AI, Manga or offline video downloads.
+Kotlin-native Fire TV source candidate. Version 0.5.1; package `com.kinetiq.player.fireos`. Primary target: Fire TV Stick 3rd Gen (AFTSSS), Fire OS 7, API 28, 32-bit device. Netflix-inspired, original Kinetiq branding, no AI, Manga or offline video downloads.
 
 ## Update from GitHub
 
@@ -8,7 +8,7 @@ Kotlin-native Fire TV source candidate. Version 0.5.0; package `com.kinetiq.play
 2. The workflow imports, tests, lints, builds and verifies the APK using Java 17, Android SDK 35, Gradle 8.9 and Android Gradle Plugin 8.7.3. No local wrapper is included; for local development use Gradle 8.9 / JDK 17 / SDK 35 and `gradle :app:assembleDebug`.
 3. Open the successful run's summary for the direct APK link, or use the matching GitHub Release. On permanently signed installations, use Settings → Update Center to check, download and install; Downloader remains a fallback. Stable URL: `https://github.com/Haimiya612/Kinetiq-FireOS/releases/latest/download/Kinetiq.apk` only after a stable signed release exists. Test builds have distinct release links.
 4. Install with the same signing identity as your previous build. If you have a temporary debug build, a differently signed APK may require uninstalling the old app and losing local profile data. Set persistent signing before relying on profile data.
-5. Create/select a profile and open Settings → Kinetiq Modules. The default repository is fetched automatically. Verify the package checksum and manifest, explicitly approve that exact version, then use Search → Search Kinetiq Modules. The first broker supports only same-origin public HTTPS read-only requests and explicit direct media. Modules that require modern async syntax, cross-origin CDNs, cookies, headers or browser capabilities may remain incompatible. A direct authorized catalogue remains available.
+5. Create/select a profile and open Settings → Kinetiq Modules. The default repository is fetched automatically. Verify the package checksum and manifest, explicitly approve that exact version, then use Search (module search is now the default; direct catalogues remain available separately). The first broker supports only same-origin public HTTPS read-only requests and explicit direct media. Modules that require modern async syntax, cross-origin CDNs, cookies, headers or browser capabilities may remain incompatible. A direct authorized catalogue remains available.
 
 ## Persistent signing (recommended)
 

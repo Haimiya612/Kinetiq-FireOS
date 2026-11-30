@@ -16,12 +16,25 @@ object RuntimeCore {
           var r=JSON.parse(__kinetiqFetchNative(String(url),JSON.stringify(headers||{}),String(method||'GET'),String(body||''),JSON.stringify(options||{})));
           if(r.error) throw new Error(r.error);
           var h=r.headers||{}; Object.defineProperty(h,'get',{value:function(n){return h[String(n).toLowerCase()]||null;}});
-          r.headers=h; r.text=function(){return Promise.resolve(r.body);}; r.json=function(){return Promise.resolve(JSON.parse(r.body));}; return r;
+          Object.defineProperty(h,'has',{value:function(n){return h.get(n)!==null;}}); r.headers=h; r.text=function(){return Promise.resolve(r.body);}; r.json=function(){return Promise.resolve(JSON.parse(r.body));}; return r;
         });
       }
       function fetch(url,options){options=options||{};return fetchv2(url,options.headers,options.method,options.body,{followRedirects:options.redirect!=='manual'});}
     """.trimIndent()
     private class Limit: Error("Runtime budget exceeded")
+    private class HandlerMissing: IllegalStateException("Handler missing")
+    private class PromiseFailed: IllegalStateException("Handler promise rejected")
+    private class PromisePending: IllegalStateException("Handler promise did not complete")
+    fun diagnostic(error:Throwable):String = when(error){
+        is Limit -> "JavaScript execution budget exceeded"
+        is HandlerMissing -> "Required JavaScript handler missing"
+        is PromiseFailed -> "JavaScript handler promise rejected"
+        is PromisePending -> "JavaScript promise did not complete"
+        is org.mozilla.javascript.EvaluatorException -> "JavaScript syntax unsupported or invalid"
+        is org.mozilla.javascript.EcmaError -> "JavaScript runtime API or type unsupported"
+        is org.mozilla.javascript.JavaScriptException -> "JavaScript handler threw an exception"
+        else -> "Runtime result invalid or unsupported"
+    }
     const val MAX_SCRIPT=256*1024
     const val MAX_RESULT=128*1024
     val handlers=setOf("searchResults","extractDetails","extractEpisodes","extractStreamUrl","liveHome")
@@ -53,12 +66,13 @@ object RuntimeCore {
                 cx.evaluateString(scope,BOOTSTRAP,"network-bootstrap",1,null)
             }
             cx.evaluateString(scope,script,"reviewed-module",1,null)
-            require(ScriptableObject.getProperty(scope,handler) is Function){"Handler missing"}
+            if(ScriptableObject.getProperty(scope,handler) !is Function)throw HandlerMissing()
             ScriptableObject.putProperty(scope,"__kinetiqArg",arg)
             // Fixed handler allowlist; never interpolate untrusted argument into JavaScript.
             cx.evaluateString(scope,"var __kinetiqDone=false, __kinetiqResult='', __kinetiqFailed=false; Promise.resolve($handler.apply(null,${if(array) "JSON.parse(__kinetiqArg)" else "[__kinetiqArg]"})).then(function(v){__kinetiqResult=JSON.stringify(v);__kinetiqDone=true;},function(){__kinetiqFailed=true;__kinetiqDone=true;});","invoke",1,null)
             cx.processMicrotasks()
-            require(Context.toBoolean(ScriptableObject.getProperty(scope,"__kinetiqDone"))&&!Context.toBoolean(ScriptableObject.getProperty(scope,"__kinetiqFailed"))){"Unresolved promise or unsupported capability"}
+            if(!Context.toBoolean(ScriptableObject.getProperty(scope,"__kinetiqDone")))throw PromisePending()
+            if(Context.toBoolean(ScriptableObject.getProperty(scope,"__kinetiqFailed")))throw PromiseFailed()
             val result=Context.toString(ScriptableObject.getProperty(scope,"__kinetiqResult"))
             require(result.length<=MAX_RESULT&&result!="undefined"){"Invalid runtime result"};result
         })
