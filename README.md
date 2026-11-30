@@ -1,14 +1,14 @@
-# Kinetiq-FireOS · AURORA ASCENSION
+# Kinetiq-FireOS · AURORA ASCENSION II
 
-Kotlin-native Fire TV source candidate. Version 0.4.0; package `com.kinetiq.player.fireos`. Primary target: Fire TV Stick 3rd Gen (AFTSSS), Fire OS 7, API 28, 32-bit device. Netflix-inspired, original Kinetiq branding, no AI, Manga or offline video downloads.
+Kotlin-native Fire TV source candidate. Version 0.5.0; package `com.kinetiq.player.fireos`. Primary target: Fire TV Stick 3rd Gen (AFTSSS), Fire OS 7, API 28, 32-bit device. Netflix-inspired, original Kinetiq branding, no AI, Manga or offline video downloads.
 
 ## Update from GitHub
 
 1. Keep the existing `.github/workflows/aurora-import-build.yml` V3 workflow in your Kinetiq-FireOS repository. Upload the complete `Kinetiq-FireOS-update.zip` to the root and commit to main. Do not extract it or use the iOS importer.
 2. The workflow imports, tests, lints, builds and verifies the APK using Java 17, Android SDK 35, Gradle 8.9 and Android Gradle Plugin 8.7.3. No local wrapper is included; for local development use Gradle 8.9 / JDK 17 / SDK 35 and `gradle :app:assembleDebug`.
-3. Open the successful run's summary for the direct APK link, or use the matching GitHub Release. Use Downloader on Fire TV. Stable URL: `https://github.com/Haimiya612/Kinetiq-FireOS/releases/latest/download/Kinetiq.apk` only after a stable signed release exists. Test builds have distinct release links.
+3. Open the successful run's summary for the direct APK link, or use the matching GitHub Release. On permanently signed installations, use Settings → Update Center to check, download and install; Downloader remains a fallback. Stable URL: `https://github.com/Haimiya612/Kinetiq-FireOS/releases/latest/download/Kinetiq.apk` only after a stable signed release exists. Test builds have distinct release links.
 4. Install with the same signing identity as your previous build. If you have a temporary debug build, a differently signed APK may require uninstalling the old app and losing local profile data. Set persistent signing before relying on profile data.
-5. Create/select a profile and open Settings → Kinetiq Modules. The default repository is fetched automatically. For actual playback, use a direct video catalogue you own or have permission to access, using the example schema (replace the illustrative URL). Legacy module execution remains pending.
+5. Create/select a profile and open Settings → Kinetiq Modules. The default repository is fetched automatically. Verify the package checksum and manifest, explicitly approve that exact version, then use Search → Search Kinetiq Modules. The first broker supports only same-origin public HTTPS read-only requests and explicit direct media. Modules that require modern async syntax, cross-origin CDNs, cookies, headers or browser capabilities may remain incompatible. A direct authorized catalogue remains available.
 
 ## Persistent signing (recommended)
 
@@ -20,7 +20,7 @@ HTTPS only. Root `contractVersion: 1`, `contentType: video`, `items: [...]`. Eac
 
 ## Status / limitations
 
-The source is not an APK and has not been built with the Android SDK here. Portable policy smoke tests ran; full compile, lint, playback, focus, subtitle support and Fire TV acceptance remain open. No production executable legacy module runtime, actual Netflix content/service, metadata APIs, EPG, AI, cloud sync, fully redesigned theme layouts or universal automatic source switching yet. Navigation and profile-language support are initial; some labels remain English. Local profiles are convenience partitions, not security boundaries. Resolution is a track-selection preference, not transcoding. Kinetiq-owned dialogs now replace AlertDialogs; Custom Signature transport controls now replace stock Media3 controls; OS keyboard/install prompts remain. Full visual parity remains pending. Build/test before relying on it. See docs/ROADMAP.md, docs/FIREOS_REQUIREMENTS.csv and docs/DEVICE_ACCEPTANCE.md.
+The source is not an APK and has not been built with the Android SDK here. Portable policy smoke tests ran; full compile, lint, playback, focus, subtitle support and Fire TV acceptance remain open. Limited experimental module execution and optional AniList display metadata are included in 0.5.0; no provider-certified legacy module playback, actual Netflix content/service, TMDB episode metadata, EPG, AI, cloud sync, fully redesigned theme layouts or universal automatic source switching yet. Navigation and profile-language support are initial; some labels remain English. Local profiles are convenience partitions, not security boundaries. Resolution is a track-selection preference, not transcoding. Kinetiq-owned dialogs now replace AlertDialogs; Custom Signature transport controls now replace stock Media3 controls; OS keyboard/install prompts remain. Full visual parity remains pending. Build/test before relying on it. See docs/ROADMAP.md, docs/FIREOS_REQUIREMENTS.csv and docs/DEVICE_ACCEPTANCE.md.
 
 ### 0.2.0 migration update
 The default Kinetiq Modules repository is automatically loaded from `https://raw.githubusercontent.com/Haimiya612/Kinetiq-Modules/main/repository.json`. Open **Settings → Kinetiq Modules** or the empty Home screen's Modules button. Refresh/filter and review a specific package; the app validates SHA-256 and the local V3 manifest against the index, and keeps a bounded private package cache. This is a package-review foundation, not a JavaScript playback engine. Existing direct JSON catalogues still work independently.

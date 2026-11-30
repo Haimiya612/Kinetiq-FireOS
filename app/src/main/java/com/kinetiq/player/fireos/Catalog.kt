@@ -18,7 +18,7 @@ internal fun sha(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toBy
 data class Stream(val url: String, val label: String, val mime: String = "", val subtitles: List<Subtitle> = emptyList())
 data class Subtitle(val url: String, val language: String, val mime: String)
 data class Episode(val id: String, val label: String, val streams: List<Stream>)
-data class Title(val source: String, val id: String, val name: String, val kind: String, val summary: String, val art: String, val episodes: List<Episode>) {
+data class Title(val source: String, val id: String, val name: String, val kind: String, val summary: String, val art: String, val episodes: List<Episode>, val moduleOrigin:String?=null) {
     val key get() = Policy.key(source,id,"")
     fun episodeKey(e: Episode) = Policy.key(source,id,e.id)
 }

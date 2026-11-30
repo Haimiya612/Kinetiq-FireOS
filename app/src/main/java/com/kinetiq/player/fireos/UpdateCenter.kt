@@ -19,6 +19,10 @@ class UpdateCenter(private val activity:Activity,private val changed:()->Unit) {
     private val apk=File(directory,"Kinetiq.apk")
     private val partial=File(directory,"Kinetiq.part")
     private val pm=activity.packageManager
+    private val preferences=activity.getSharedPreferences("kinetiq_update_preferences",android.content.Context.MODE_PRIVATE)
+    val autoDownload:Boolean get()=preferences.getBoolean("autoDownload",false)
+    fun setAutoDownload(value:Boolean){preferences.edit().putBoolean("autoDownload",value).apply();if(value&&offer?.test==false&&!isReady()&&!busy)download()}
+
     private val installed:PackageInfo get()=pm.getPackageInfo(activity.packageName,PackageManager.GET_SIGNING_CERTIFICATES)
     val version:String get()=installed.versionName?:"0.0.0"
     val build:Long get()=installed.longVersionCode
@@ -29,9 +33,9 @@ class UpdateCenter(private val activity:Activity,private val changed:()->Unit) {
     private var ready=false
     @Volatile private var checkedAt=0L
     @Volatile private var closed=false
-    fun automaticCheck(){if(checkedAt==0L||System.currentTimeMillis()-checkedAt>6*60*60*1000L)check()}
+    fun automaticCheck(){if(checkedAt==0L||System.currentTimeMillis()-checkedAt>15*60*1000L)check()}
     private fun finish(message:String,action:()->Unit={}) {activity.runOnUiThread{if(!closed&&!activity.isDestroyed&&!activity.isFinishing){busy=false;status=message;action();changed()}}}
-    fun check(){if(busy||closed)return;busy=true;status="Checking Kinetiq releases…";offer=null;ready=false;changed();io.execute{
+    fun check(){if(busy||closed||isReady())return;busy=true;status="Checking Kinetiq releases…";offer=null;ready=false;changed();io.execute{
         try {
             val releases=UpdateContract.parseList(Network.bytes(UpdateContract.API,2*1024*1024).toString(Charsets.UTF_8)).toMutableList()
             // A stable release may be older than the bounded release list.
@@ -41,7 +45,7 @@ class UpdateCenter(private val activity:Activity,private val changed:()->Unit) {
             val result=UpdateSelection.choose(releases,version,build,cert(installed));checkedAt=System.currentTimeMillis()
             val available=result.compatible;val newest=result.newest
             when {
-                available!=null -> finish("${if(available.test) "Test update" else "Update"} available • ${available.version} (build ${available.build}). Signing certificate matches."){offer=available}
+                available!=null -> finish("${if(available.test) "Test update" else "Update"} available • ${available.version} (build ${available.build}). Signing certificate matches."){offer=available;if(autoDownload&&!available.test)android.os.Handler(android.os.Looper.getMainLooper()).post{if(!closed&&!activity.isFinishing&&!activity.isDestroyed&&!busy&&!isReady())download()}}
                 newest!=null -> finish("Kinetiq ${newest.version} (build ${newest.build}) is published, but its signing certificate differs from this installation. A matching APK is required. Do not uninstall if you need your local profiles.")
                 releases.isEmpty() -> finish("No release with valid Kinetiq APK metadata was found. Check GitHub Releases and the build summary.")
                 else -> finish("No newer verified Kinetiq release found (installed $version / $build).")

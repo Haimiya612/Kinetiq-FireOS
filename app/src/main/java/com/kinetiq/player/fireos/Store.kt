@@ -31,6 +31,14 @@ class Store(context: Context) {
         val identifiable=keys.filterKeys{it.startsWith(pk(p,"progress:"))}.values.count{v->runCatching{NexusIdentity.parse(JSONObject(v as String).optString("identity"))!=null}.getOrDefault(false)}
         return favorites(p).size to identifiable
     }
+    fun rememberModule(p:String,source:String,item:ModuleResultDecoder.Media){
+        val key=pk(p,"moduleTitles");val items=arr(key).objects(200).filterNot{it.optString("source")==source&&it.optString("id")==item.id}.take(199)
+        val record=JSONObject().put("source",source).put("id",item.id).put("title",item.title).put("href",item.href).put("synopsis",item.synopsis)
+        prefs.edit().putString(key,JSONArray(listOf(record)+items).toString()).apply()
+    }
+    fun moduleTitles(p:String):List<Pair<String,ModuleResultDecoder.Media>> = arr(pk(p,"moduleTitles")).objects(200).mapNotNull{j->runCatching{j.getString("source") to ModuleResultDecoder.Media(j.getString("id"),j.getString("title"),j.getString("href"),"",j.optString("synopsis"))}.getOrNull()}
+    fun lastModuleEpisode(p:String,source:String,id:String):String?=prefs.getString(pk(p,"lastModuleEpisode:${sha(Policy.key(source,id,""))}"),null)
+    fun rememberModuleEpisode(p:String,source:String,id:String,episode:String){prefs.edit().putString(pk(p,"lastModuleEpisode:${sha(Policy.key(source,id,""))}"),episode).apply()}
     fun theme(p:String)=prefs.getString(pk(p,"theme"),"signature")?:"signature"
     fun setTheme(p:String,id:String){prefs.edit().putString(pk(p,"theme"),id).apply()}
     fun rgb(p:String):Int?=if(prefs.getBoolean(pk(p,"rgbEnabled"),false))prefs.getInt(pk(p,"rgbColor"),0xff40c2e8.toInt()) else null
@@ -51,7 +59,16 @@ class Store(context: Context) {
     fun toggleAutoplay(p: String) { prefs.edit().putBoolean(pk(p,"autoplay"),!autoplay(p)).apply() }
     fun quality(p: String) = prefs.getInt(pk(p,"quality"),1080)
     fun setQuality(p: String,v: Int) { prefs.edit().putInt(pk(p,"quality"),v).apply() }
-    fun clearHistory(p: String) { val e=prefs.edit(); prefs.all.keys.filter { it.startsWith(pk(p,"progress:")) }.forEach { e.remove(it) }; e.putLong(pk(p,"historyResetAt"),System.currentTimeMillis()).apply() }
+    fun seekStep(p:String,forward:Boolean)=prefs.getInt(pk(p,if(forward)"seekForward" else "seekBack"),10).coerceIn(5,60)
+    fun setSeekStep(p:String,forward:Boolean,value:Int){require(value in listOf(5,10,15,30,60));prefs.edit().putInt(pk(p,if(forward)"seekForward" else "seekBack"),value).apply()}
+    fun bingeLimit(p:String)=prefs.getInt(pk(p,"bingeLimit"),0).coerceIn(0,3)
+    fun setBingeLimit(p:String,n:Int){require(n in 0..3);prefs.edit().putInt(pk(p,"bingeLimit"),n).apply()}
+    fun incognito(p:String)=prefs.getBoolean(pk(p,"incognito"),false)
+    fun toggleIncognito(p:String){prefs.edit().putBoolean(pk(p,"incognito"),!incognito(p)).apply()}
+    fun preferredAudio(p:String)=prefs.getString(pk(p,"preferredAudio"),"")?:""
+    fun preferredSubtitle(p:String)=prefs.getString(pk(p,"preferredSubtitle"),"")?:""
+    fun setTrackLanguage(p:String,audio:Boolean,lang:String){prefs.edit().putString(pk(p,if(audio)"preferredAudio" else "preferredSubtitle"),lang).apply()}
+    fun clearHistory(p: String) { val e=prefs.edit(); prefs.all.keys.filter { it.startsWith(pk(p,"progress:"))||it.startsWith(pk(p,"lastModuleEpisode:")) }.forEach { e.remove(it) }; e.putLong(pk(p,"historyResetAt"),System.currentTimeMillis()).apply() }
 }
 object PlaybackSession {
     data class Data(val profile: Profile,val title: Title,val episodeIndex: Int)

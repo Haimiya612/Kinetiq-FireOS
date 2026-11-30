@@ -9,6 +9,7 @@ import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
 data class ModuleCandidate(val id:String,val version:String,val url:String,val digest:String,val family:String,val identity:String,val number:Int,val category:String,val language:String)
+data class ReviewedModule(val script:String,val base:String,val maxBytes:Int,val timeout:Int)
 object ModuleContract {
     const val DEFAULT_URL="https://raw.githubusercontent.com/Haimiya612/Kinetiq-Modules/main/repository.json"
     const val MAX_INDEX=4*1024*1024
@@ -29,7 +30,8 @@ object ModuleContract {
         return candidates.distinct().groupBy{it.id}.values.filter{it.size==1}.map{it.single()}.sortedBy{it.id}
     }
     fun digest(bytes:ByteArray)=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
-    fun validate(bytes:ByteArray,m:ModuleCandidate):String{
+    fun validate(bytes:ByteArray,m:ModuleCandidate):String=decode(bytes,m).script
+    fun decode(bytes:ByteArray,m:ModuleCandidate):ReviewedModule{
         require(bytes.size<=MAX_PACKAGE && digest(bytes)==m.digest){"Package checksum mismatch"}
         var total=0;var count=0;val seen=mutableSetOf<String>();var manifest:ByteArray?=null;var script:ByteArray?=null;var manifestParent:String?=null;var scriptParent:String?=null
         ZipInputStream(ByteArrayInputStream(bytes)).use{zip->
@@ -51,10 +53,13 @@ object ModuleContract {
         val js=requireNotNull(script).toString(Charsets.UTF_8)
         require(js.isNotBlank()&&'\uFFFD' !in js&&listOf("searchResults","extractDetails","extractEpisodes","extractStreamUrl").all{it in js}){"Missing expected handler names"}
         // Return validated entry text; execution remains isolated and explicitly user initiated.
-        return js
+        return ReviewedModule(js,config.getString("baseUrl"),caps.getInt("maxResponseBytes"),caps.getInt("timeoutMs"))
     }
 }
 class ModuleRepository(context:Context){
+    private val approvals=context.getSharedPreferences("kinetiq_module_approvals",Context.MODE_PRIVATE)
+    fun enabled(m:ModuleCandidate)=reviewed(m)&&approvals.getBoolean(m.digest,false)
+    fun setEnabled(m:ModuleCandidate,value:Boolean){require(!value||reviewed(m));approvals.edit().putBoolean(m.digest,value).apply()}
     private val cache=File(context.filesDir,"module-index.json")
     private val dir=File(context.filesDir,"reviewed-module-packages")
     fun cached():List<ModuleCandidate> = runCatching{if(cache.length()>ModuleContract.MAX_INDEX)emptyList() else ModuleContract.index(cache.readText())}.getOrDefault(emptyList())
@@ -63,5 +68,6 @@ class ModuleRepository(context:Context){
     fun reviewed(m:ModuleCandidate)=file(m).isFile
     fun review(m:ModuleCandidate){val bytes=Network.bytes(m.url,ModuleContract.MAX_PACKAGE);ModuleContract.validate(bytes,m);dir.mkdirs();val target=file(m);if(!target.exists()){val used=dir.listFiles()?.sumOf{it.length()}?:0L;require(used+bytes.size<=32L*1024*1024){"Module review storage limit reached; clear reviewed packages"};val temp=File(dir,"${m.digest}.tmp");temp.writeBytes(bytes);check(temp.renameTo(target))}}
     fun reviewedScript(m:ModuleCandidate):String{val f=file(m);require(f.isFile&&f.length() in 1..ModuleContract.MAX_PACKAGE.toLong());return ModuleContract.validate(f.readBytes(),m)}
-    fun clear(){dir.listFiles()?.forEach{it.delete()}}
+    fun load(m:ModuleCandidate):ReviewedModule {val f=file(m);require(f.isFile&&f.length() in 1..ModuleContract.MAX_PACKAGE.toLong());return ModuleContract.decode(f.readBytes(),m)}
+    fun clear(){approvals.edit().clear().apply();dir.listFiles()?.forEach{it.delete()}}
 }

@@ -4,19 +4,31 @@ import android.app.Service
 import android.content.Intent
 import android.os.*
 import java.util.concurrent.Executors
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.TimeUnit
 
-/** Android isolated UID: no app private storage, credentials, or INTERNET permission. */
+/** Isolated UID: all network requests are explicitly brokered by the app process. */
 class RuntimeService:Service(){
     private val worker=Executors.newSingleThreadExecutor()
-    private val messenger=Messenger(Handler(Looper.getMainLooper()){m->
+    private val responses=ArrayBlockingQueue<Pair<String,String>>(1)
+    private val messenger:Messenger by lazy { Messenger(Handler(Looper.getMainLooper()){m->
+        if(m.what==4){responses.offer((m.data.getString("request")?:"") to (m.data.getString("result")?:"{}"));return@Handler true}
+        if(m.what!=1)return@Handler true
         val reply=m.replyTo ?: return@Handler true
-        val script=m.data.getString("script")?:"";val handler=m.data.getString("handler")?:"";val arg=m.data.getString("arg")?:""
+        val script=m.data.getString("script")?:"";val handler=m.data.getString("handler")?:"";val arg=m.data.getString("arg")?:"";val network=m.data.getBoolean("network")
         worker.execute{
-            val result=runCatching{RuntimeCore.execute(script,handler,arg)}
+            val result=runCatching{
+                if(!network)RuntimeCore.execute(script,handler,arg) else RuntimeCore.executeNetwork(script,handler,arg){url,headers,method,body,options->
+                    responses.clear()
+                    val request=java.util.UUID.randomUUID().toString()
+                    reply.send(Message.obtain(null,3).apply{replyTo=messenger;data=Bundle().apply{putString("request",request);putString("url",url.take(8193));putString("headers",headers.take(4097));putString("method",method.take(16));putString("body",body.take(1));putString("options",options.take(4097))}})
+                    val response=responses.poll(8,TimeUnit.SECONDS)?:error("Network broker timed out");require(response.first==request){"Stale network reply"};response.second
+                }
+            }
             val answer=Message.obtain(null,2).apply{data=Bundle().apply{putBoolean("ok",result.isSuccess);putString("result",result.getOrNull()?:"Runtime rejected the request or needs an unsupported bridge.")}}
             runCatching{reply.send(answer)}
         };true
-    })
+    }) }
     override fun onBind(intent:Intent):IBinder=messenger.binder
     override fun onDestroy(){worker.shutdownNow();super.onDestroy()}
 }

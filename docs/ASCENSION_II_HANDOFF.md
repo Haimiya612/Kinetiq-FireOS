@@ -1,0 +1,7 @@
+# Kinetiq 0.5.0 — ASCENSION II
+
+Full Fire OS replacement snapshot based on both owner-provided ZIPs. See ROADMAP.md for precise scope; existing workflow stays byte-for-byte identical. This archive excludes the workflow (protected by importer), signing secrets, build output and APKs. Install from the existing 0.4.1 Update Center after CI publishes a stable matching-signer APK. No uninstall if certificates match. App installation always requires system consent. If CI fails, send the first actual compiler/lint error; source ZIP should remain for retry.
+
+Core module usage: Settings → Kinetiq Modules → select package → Verify → Approve exact version. Search → Search Kinetiq Modules. Choose a result, confirm title if prompted, choose episode and available language. Module JavaScript executes only after explicit approval and interaction. Limited same-origin direct playback is implemented in source, not a certificate of existing provider compatibility. Use approved, authorized sources. Metadata lookup never rewrites playback identity. Per-profile history and favorites retained. No AI, Manga or offline media download feature. iOS app unchanged.
+
+Remaining high-priority: actual provider/runtime certification and broader legitimate capabilities, complete automatic episode continuation, metadata/TMDB and Live TV EPG, complete iOS theme layouts, Nexus backend/client deployment, new icon and performance/device testing.

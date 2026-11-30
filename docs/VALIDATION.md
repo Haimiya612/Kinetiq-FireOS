@@ -16,3 +16,12 @@
 - Added JVM regression tests for stable release metadata, downgrade and malformed release rejection and iOS result decoder. These are CI tests, not locally executed.
 - XML and JSON parsed; original 653 requirements retained. ZIP integrity and unchanged workflow confirmed.
 - No Android SDK/Gradle available locally. No new APK build, installer acceptance, runtime/source certification or cloud sync claim. No repository write.
+
+## 0.5.0 ASCENSION II
+- Opened both exact user archives; ZIP CRC passed. FireOS 0.4.1; iOS 1.2.5 build 13. Compared 74 Swift hashes against the existing inventory, all match. 653 original ledger rows preserved unchanged.
+- Kotlin PSI parsed 36 .kt/.kts files with zero syntax errors. Portable Kotlin compiler executed 15 original policy assertions, 8 original ASCENSION interpreter/identity assertions, 9 update-selection assertions, 5 new bridge assertions and 10 Nexus/metadata assertions (47 total). Rhino local 1.7.14; project 1.7.15. Bridge tests use injected responses, not live sources or Android Binder.
+- Added six JVM regression methods in `AscensionIITest.kt` for CI. Full Android typecheck/build/lint and Android/Fire TV acceptance not run: no Android SDK/Gradle/dependency cache available here. No live module playback, OTA installation, TMDB or cloud sync verification. No source publication.
+
+## 0.5.0 ASCENSION II compiler hotfix
+- GitHub CI build 100801 failed at ModuleBridge.kt:59: OkHttp 4.12.0 Dns is not a functional interface. Replaced lambda construction with an explicit object implementing lookup(String): List<InetAddress>. Same-origin and public-address restrictions remain unchanged. Version 0.5.0 retained for the failed release candidate.
+- Full Android CI remains required.
