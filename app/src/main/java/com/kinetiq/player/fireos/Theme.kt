@@ -12,7 +12,25 @@ data class TvTheme(val id:String,val name:String,val accent:Int,val highlight:In
     val panel:Int get()=Themes.mix(backdrop,Color.WHITE,.10f)
     val focus:Int get()=Themes.mix(backdrop,accent,.33f)
 }
+data class TvLayout(val cardWidth:Int,val cardHeight:Int,val heroWidth:Int,val heroHeight:Int,val sectionSize:Float)
 object Themes {
+    // Distinct TV proportions for the shared theme IDs. No claim of full iOS layout parity.
+    fun layout(id:String=current.id)=when(id){
+        "cinema"->TvLayout(202,114,350,196,24f)
+        "anime"->TvLayout(130,180,270,175,23f)
+        "aurora"->TvLayout(190,110,330,186,23f)
+        "nocturne"->TvLayout(235,132,380,214,21f)
+        "studio"->TvLayout(174,100,320,180,22f)
+        "prism"->TvLayout(150,205,340,191,25f)
+        "atelier"->TvLayout(188,126,290,195,22f)
+        "signal"->TvLayout(205,115,300,169,22f)
+        "ember"->TvLayout(136,190,290,170,23f)
+        "vault"->TvLayout(150,210,310,175,20f)
+        "zen"->TvLayout(142,198,280,185,21f)
+        "nebula"->TvLayout(216,122,360,202,24f)
+        "synthetiq"->TvLayout(175,106,300,169,23f)
+        else->TvLayout(165,95,320,180,22f)
+    }
     val all=listOf(
         TvTheme("signature","Kinetiq Original",0xff40c2e8.toInt(),0xff4c91fc.toInt(),0xff090e15.toInt()),
         TvTheme("cinema","Netflix-inspired",0xfffa4c57.toInt(),0xffffa15c.toInt(),0xff11080c.toInt()),
@@ -31,7 +49,7 @@ object Themes {
     )
     val signature=all.first()
     var current=signature;private set
-    fun select(id:String){current=all.firstOrNull{it.id==id}?:signature}
+    fun select(id:String,rgb:Int?=null){val base=all.firstOrNull{it.id==id}?:signature;current=if(rgb==null)base else base.copy(accent=rgb,highlight=mix(rgb,Color.WHITE,.2f))}
     fun mix(a:Int,b:Int,amount:Float):Int=Color.rgb((Color.red(a)*(1-amount)+Color.red(b)*amount).toInt(),(Color.green(a)*(1-amount)+Color.green(b)*amount).toInt(),(Color.blue(a)*(1-amount)+Color.blue(b)*amount).toInt())
     fun header(context:Context,theme:TvTheme=current,large:Boolean=false,keepSignature:Boolean=false):LinearLayout {
         fun dp(n:Int)=(n*context.resources.displayMetrics.density+.5f).toInt()

@@ -22,18 +22,36 @@ class Store(context: Context) {
     fun removeSource(s: Source) = saveSources(sources().filterNot { it.id==s.id })
     private fun pk(p: String,k: String) = "p:$p:$k"
     fun favorites(p: String): Set<String> = prefs.getStringSet(pk(p,"favorites"),emptySet())?.toSet() ?: emptySet()
-    fun toggleFavorite(p: String,k: String) { val f=favorites(p).toMutableSet(); if(!f.add(k)) f.remove(k); prefs.edit().putStringSet(pk(p,"favorites"),f).apply() }
+    fun toggleFavorite(p: String,k: String) { val f=favorites(p).toMutableSet(); if(!f.add(k)) f.remove(k); prefs.edit().putStringSet(pk(p,"favorites"),f).putLong(pk(p,"favoriteRevision:${sha(k)}"),System.currentTimeMillis()).putString(pk(p,"favoriteIdentity:${sha(k)}"),k).apply() }
     fun progress(p: String,k: String): Progress? = runCatching { JSONObject(prefs.getString(pk(p,"progress:${sha(k)}"),null) ?: return null).let { Progress(it.getLong("position"),it.getLong("duration"),it.getBoolean("completed"),it.getLong("updated")) } }.getOrNull()
-    fun writeProgress(p: String,k: String,pos: Long,dur: Long,completed: Boolean) { if(pos<0 || dur<=0) return; prefs.edit().putString(pk(p,"progress:${sha(k)}"),JSONObject().put("position",pos.coerceAtMost(dur)).put("duration",dur).put("completed",completed).put("updated",System.currentTimeMillis()).toString()).apply() }
+    fun writeProgress(p: String,k: String,pos: Long,dur: Long,completed: Boolean) { if(pos<0 || dur<=0) return; prefs.edit().putString(pk(p,"progress:${sha(k)}"),JSONObject().put("position",pos.coerceAtMost(dur)).put("duration",dur).put("completed",completed).put("updated",System.currentTimeMillis()).put("identity",k).toString()).apply() }
+    /** Local Nexus migration inventory only. Never transmits data; old hashed keys remain intact. */
+    fun syncInventory(p:String):Pair<Int,Int>{
+        val keys=prefs.all
+        val identifiable=keys.filterKeys{it.startsWith(pk(p,"progress:"))}.values.count{v->runCatching{NexusIdentity.parse(JSONObject(v as String).optString("identity"))!=null}.getOrDefault(false)}
+        return favorites(p).size to identifiable
+    }
     fun theme(p:String)=prefs.getString(pk(p,"theme"),"signature")?:"signature"
     fun setTheme(p:String,id:String){prefs.edit().putString(pk(p,"theme"),id).apply()}
+    fun rgb(p:String):Int?=if(prefs.getBoolean(pk(p,"rgbEnabled"),false))prefs.getInt(pk(p,"rgbColor"),0xff40c2e8.toInt()) else null
+    fun setRgb(p:String,color:Int?){val e=prefs.edit().putBoolean(pk(p,"rgbEnabled"),color!=null);if(color!=null)e.putInt(pk(p,"rgbColor"),color);e.apply()}
+    fun reduceMotion(p:String)=prefs.getBoolean(pk(p,"reduceMotion"),false)
+    fun toggleMotion(p:String){prefs.edit().putBoolean(pk(p,"reduceMotion"),!reduceMotion(p)).apply()}
+    fun autoRecovery(p:String)=prefs.getBoolean(pk(p,"autoRecovery"),false)
+    fun toggleRecovery(p:String){prefs.edit().putBoolean(pk(p,"autoRecovery"),!autoRecovery(p)).apply()}
+    fun subtitleSize(p:String)=prefs.getInt(pk(p,"subtitleSize"),100)
+    fun setSubtitleSize(p:String,v:Int){prefs.edit().putInt(pk(p,"subtitleSize"),v).apply()}
+    fun subtitleBackground(p:String)=prefs.getBoolean(pk(p,"subtitleBackground"),true)
+    fun toggleSubtitleBackground(p:String){prefs.edit().putBoolean(pk(p,"subtitleBackground"),!subtitleBackground(p)).apply()}
+    fun favoriteRevision(p:String,k:String)=prefs.getLong(pk(p,"favoriteRevision:${sha(k)}"),0)
+    fun historyResetAt(p:String)=prefs.getLong(pk(p,"historyResetAt"),0)
     fun keepSignature(p:String)=prefs.getBoolean(pk(p,"signatureBrand"),false)
     fun toggleSignature(p:String){prefs.edit().putBoolean(pk(p,"signatureBrand"),!keepSignature(p)).apply()}
     fun autoplay(p: String) = prefs.getBoolean(pk(p,"autoplay"),true)
     fun toggleAutoplay(p: String) { prefs.edit().putBoolean(pk(p,"autoplay"),!autoplay(p)).apply() }
     fun quality(p: String) = prefs.getInt(pk(p,"quality"),1080)
     fun setQuality(p: String,v: Int) { prefs.edit().putInt(pk(p,"quality"),v).apply() }
-    fun clearHistory(p: String) { val e=prefs.edit(); prefs.all.keys.filter { it.startsWith(pk(p,"progress:")) }.forEach { e.remove(it) }; e.apply() }
+    fun clearHistory(p: String) { val e=prefs.edit(); prefs.all.keys.filter { it.startsWith(pk(p,"progress:")) }.forEach { e.remove(it) }; e.putLong(pk(p,"historyResetAt"),System.currentTimeMillis()).apply() }
 }
 object PlaybackSession {
     data class Data(val profile: Profile,val title: Title,val episodeIndex: Int)

@@ -1,6 +1,6 @@
-# Kinetiq-FireOS · AURORA 01B.1
+# Kinetiq-FireOS · AURORA ASCENSION
 
-Kotlin-native Fire TV source candidate. Version 0.3.0; package `com.kinetiq.player.fireos`. Primary target: Fire TV Stick 3rd Gen (AFTSSS), Fire OS 7, API 28, 32-bit device. Netflix-inspired, original Kinetiq branding, no AI, Manga or offline video downloads.
+Kotlin-native Fire TV source candidate. Version 0.4.0; package `com.kinetiq.player.fireos`. Primary target: Fire TV Stick 3rd Gen (AFTSSS), Fire OS 7, API 28, 32-bit device. Netflix-inspired, original Kinetiq branding, no AI, Manga or offline video downloads.
 
 ## Update from GitHub
 
@@ -20,7 +20,7 @@ HTTPS only. Root `contractVersion: 1`, `contentType: video`, `items: [...]`. Eac
 
 ## Status / limitations
 
-The source is not an APK and has not been built with the Android SDK here. Portable policy smoke tests ran; full compile, lint, playback, focus, subtitle support and Fire TV acceptance remain open. No executable legacy module runtime, actual Netflix content/service, metadata APIs, EPG, AI, cloud sync, fully redesigned theme layouts or universal automatic source switching yet. Navigation and profile-language support are initial; some labels remain English. Local profiles are convenience partitions, not security boundaries. Resolution is a track-selection preference, not transcoding. Kinetiq-owned dialogs now replace AlertDialogs; Media3 transport controls and OS keyboard/install prompts remain. Full visual parity remains pending. Build/test before relying on it. See docs/ROADMAP.md, docs/FIREOS_REQUIREMENTS.csv and docs/DEVICE_ACCEPTANCE.md.
+The source is not an APK and has not been built with the Android SDK here. Portable policy smoke tests ran; full compile, lint, playback, focus, subtitle support and Fire TV acceptance remain open. No production executable legacy module runtime, actual Netflix content/service, metadata APIs, EPG, AI, cloud sync, fully redesigned theme layouts or universal automatic source switching yet. Navigation and profile-language support are initial; some labels remain English. Local profiles are convenience partitions, not security boundaries. Resolution is a track-selection preference, not transcoding. Kinetiq-owned dialogs now replace AlertDialogs; Custom Signature transport controls now replace stock Media3 controls; OS keyboard/install prompts remain. Full visual parity remains pending. Build/test before relying on it. See docs/ROADMAP.md, docs/FIREOS_REQUIREMENTS.csv and docs/DEVICE_ACCEPTANCE.md.
 
 ### 0.2.0 migration update
 The default Kinetiq Modules repository is automatically loaded from `https://raw.githubusercontent.com/Haimiya612/Kinetiq-Modules/main/repository.json`. Open **Settings → Kinetiq Modules** or the empty Home screen's Modules button. Refresh/filter and review a specific package; the app validates SHA-256 and the local V3 manifest against the index, and keeps a bounded private package cache. This is a package-review foundation, not a JavaScript playback engine. Existing direct JSON catalogues still work independently.
@@ -30,3 +30,6 @@ Upload the complete `Kinetiq-FireOS-update.zip` to the root of your existing rep
 ## 0.3.0 / MEGA 02 checkpoint
 
 Settings → Appearance selects one of the 14 iOS theme palettes for the active profile. Keep Signature branding across themes preserves the original cyan wordmark. These are palette-level implementations, not the complete unique layouts. The demo has been removed. Settings → Update Center checks the public stable GitHub release, downloads the APK privately and verifies version, digest, package identity and signer before opening the Fire OS installer. Use the existing V3 workflow and the same four persistent AURORA signing secrets. Test prereleases are intentionally not installed by the updater. No AI, manga or offline video downloads. See `docs/MEGA_02_CHECKPOINT.md`.
+
+### 0.4.0 ASCENSION
+See `docs/ASCENSION_HANDOFF.md` for exact device acceptance. Local isolated JS capability probe, not production module playback. Theme-dependent proportions, RGB Studio, reduced motion, custom Signature transport, subtitle style, opt-in same-episode recovery and local Nexus identity foundation. Existing updater and direct APK workflow unchanged. No cloud sync deployed; no iOS update included.

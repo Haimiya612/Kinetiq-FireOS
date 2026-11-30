@@ -7,7 +7,7 @@ android {
         minSdk = 28
         targetSdk = 35
         versionCode = (System.getenv("KINETIQ_BUILD_NUMBER") ?: "1").toInt()
-        versionName = "0.3.0"
+        versionName = "0.4.0"
     }
     val keyFile = System.getenv("KINETIQ_KEYSTORE_PATH")
     if (!keyFile.isNullOrBlank()) {
@@ -31,6 +31,7 @@ dependencies {
     implementation("androidx.media3:media3-ui:$media")
     implementation("androidx.media3:media3-datasource-okhttp:$media")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("org.mozilla:rhino:1.7.15")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }

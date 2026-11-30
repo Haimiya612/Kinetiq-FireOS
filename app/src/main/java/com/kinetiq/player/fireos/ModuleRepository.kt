@@ -29,7 +29,7 @@ object ModuleContract {
         return candidates.distinct().groupBy{it.id}.values.filter{it.size==1}.map{it.single()}.sortedBy{it.id}
     }
     fun digest(bytes:ByteArray)=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
-    fun validate(bytes:ByteArray,m:ModuleCandidate){
+    fun validate(bytes:ByteArray,m:ModuleCandidate):String{
         require(bytes.size<=MAX_PACKAGE && digest(bytes)==m.digest){"Package checksum mismatch"}
         var total=0;var count=0;val seen=mutableSetOf<String>();var manifest:ByteArray?=null;var script:ByteArray?=null;var manifestParent:String?=null;var scriptParent:String?=null
         ZipInputStream(ByteArrayInputStream(bytes)).use{zip->
@@ -50,7 +50,8 @@ object ModuleContract {
         require(caps.optInt("timeoutMs") in 500..30000&&caps.optInt("maxResponseBytes") in 1..8000000&&caps.optInt("homeMaxResults") in 1..100&&caps.optInt("maxConcurrentRequests") in 1..12){"Unsupported runtime limits"}
         val js=requireNotNull(script).toString(Charsets.UTF_8)
         require(js.isNotBlank()&&'\uFFFD' !in js&&listOf("searchResults","extractDetails","extractEpisodes","extractStreamUrl").all{it in js}){"Missing expected handler names"}
-        // Static inspection only. No extraction to disk and no execution.
+        // Return validated entry text; execution remains isolated and explicitly user initiated.
+        return js
     }
 }
 class ModuleRepository(context:Context){
@@ -61,5 +62,6 @@ class ModuleRepository(context:Context){
     private fun file(m:ModuleCandidate)=File(dir,"${m.digest}.zip")
     fun reviewed(m:ModuleCandidate)=file(m).isFile
     fun review(m:ModuleCandidate){val bytes=Network.bytes(m.url,ModuleContract.MAX_PACKAGE);ModuleContract.validate(bytes,m);dir.mkdirs();val target=file(m);if(!target.exists()){val used=dir.listFiles()?.sumOf{it.length()}?:0L;require(used+bytes.size<=32L*1024*1024){"Module review storage limit reached; clear reviewed packages"};val temp=File(dir,"${m.digest}.tmp");temp.writeBytes(bytes);check(temp.renameTo(target))}}
+    fun reviewedScript(m:ModuleCandidate):String{val f=file(m);require(f.isFile&&f.length() in 1..ModuleContract.MAX_PACKAGE.toLong());return ModuleContract.validate(f.readBytes(),m)}
     fun clear(){dir.listFiles()?.forEach{it.delete()}}
 }
