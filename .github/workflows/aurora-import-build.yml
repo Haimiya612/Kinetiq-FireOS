@@ -140,7 +140,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
@@ -148,10 +148,10 @@ jobs:
           packages: 'platform-tools'
           log-accepted-android-sdk-licenses: false
       - name: Install Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '9.6.1'
       - name: Allocate build identity
         shell: bash
         run: |
@@ -199,7 +199,7 @@ jobs:
             echo '::error::Configure all four AURORA signing secrets, or none for a temporary test build.'
             exit 1
           fi
-          tools="$ANDROID_HOME/build-tools/35.0.0"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
           "$tools/apksigner" verify --verbose --print-certs --min-sdk-version 28 "$apk" > "$out/signature.txt"
           cat "$out/signature.txt"
           cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$out/signature.txt")
@@ -210,6 +210,8 @@ jobs:
           echo "bytes=$(stat -c%s "$apk")" >> "$GITHUB_OUTPUT"
           badging=$("$tools/aapt" dump badging "$apk")
           grep -F "package: name='com.kinetiq.player.fireos' versionCode='$KINETIQ_BUILD_NUMBER'" <<< "$badging"
+          # The owner’s Fire TV Stick needs 32-bit ARM; fail before publishing if absent.
+          unzip -Z1 "$apk" | grep -E '^lib/armeabi-v7a/[^/]+\.so$' >/dev/null
           version=$(sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p" <<< "$badging")
           [[ "$version" =~ ^[0-9][A-Za-z0-9._+-]{0,50}$ ]]
           echo "version=$version" >> "$GITHUB_OUTPUT"
