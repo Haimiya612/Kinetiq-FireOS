@@ -1,0 +1,654 @@
+id,label,ios_owner,fireos_status,note
+R001,Play / pause.,M03,partial_candidate,Related behavior implemented in initial source; full requirement and device test still open.
+R002,Previous episode / next episode.,M03,partial_candidate,Related behavior implemented in initial source; full requirement and device test still open.
+R003,"Seek backward/forward in separately configurable 5, 10, 15, 30 and 60 second steps.",M03,partial_candidate,Related behavior implemented in initial source; full requirement and device test still open.
+R004,"Press-and-hold temporary 1.5x/2x playback, releasing to original speed.",M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R005,Double-tap edge seek with optional haptic feedback.,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R006,**Undo Last Seek** (save the previous timestamp; restore after accidental swipe).,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R007,Jump to exact timestamp (hh:mm:ss).,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R008,"Timeline scrub preview thumbnails, if available.",M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R009,Fine scrub (drag farther from timeline = finer adjustment).,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R010,"Jump to chapter, scene marker or bookmarked moment.",M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R011,Next/previous subtitle line navigation.,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R012,Frame-step for locally accessible decodable media (not generic network HLS).,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R013,A/B loop with optional repeated count.,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R014,Repeat entire episode / repeat playlist item / repeat season.,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R015,"Previous scene, next scene and back-to-last-paused position.",M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R016,Always-visible elapsed/remaining time toggle.,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R017,**What did they say?**: rewind 10 s with temporary captions.,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R018,"Skip opening / skip recap / skip ending / skip preview / reverse mistaken skip, **when verified chapter data exists**.",M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R019,Autoplay-next on/off plus a countdown with Cancel and Play Now.,M03,partial_candidate,Related behavior implemented in initial source; full requirement and device test still open.
+R020,"""Pause after this episode"", ""stop after N episodes"", ""stop at time"" and ""sleep after inactivity"".",M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R021,Episode list with watched/unwatched/partial/progress badges.,M03,partial_candidate,Related behavior implemented in initial source; full requirement and device test still open.
+R022,Search within episode list and switch numbered/absolute numbering.,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R023,"Change season, movie, special, OVA and recap edition.",M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R024,Canonical watch order vs broadcast/release order vs user custom order.,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R025,Preview episode title without plot spoiler after watched boundary.,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R026,"Filter by subtitle/dub language, release status and source availability.",M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R027,Mark episode watched/unwatched (manual override with Undo).,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R028,Reset episode progress without erasing viewing history.,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R029,Toggle auto-add next episode to queue.,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R030,Open the series metadata card and franchise relation navigator.,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R031,"Inspect episode duration, year, director, subtitle availability and source response.",M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R032,Copy canonical episode ID or share spoiler-safe metadata link.,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R033,"Choose server/source, with original source name preserved.",M01,partial_candidate,Related behavior implemented in initial source; full requirement and device test still open.
+R034,Prefer pinned server / last good server / highest confidence.,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R035,Pre-flight diagnostics and playability indicator.,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R036,"Source latency, recent failures, estimated throughput and stream format.",M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R037,One-tap fallback to verified same episode.,M01,partial_candidate,Related behavior implemented in initial source; full requirement and device test still open.
+R038,"Compare alternatives side by side without hiding ""duplicate"" results.",M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R039,Retry with exponential backoff and explicit cancellation.,M01,partial_candidate,Related behavior implemented in initial source; full requirement and device test still open.
+R040,Re-select subtitles/audio when changing source.,M01,partial_candidate,Related behavior implemented in initial source; full requirement and device test still open.
+R041,Display exact file cut/resolution/audio/sub version when known.,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R042,**Portable Resume** with position/confidence preview and 10-second adjustment.,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R043,Switch to local/downloaded copy when equivalent and available.,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R044,Restrict to Wi-Fi or avoid mobile data above a user budget.,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R045,"Temporary ""do not auto-switch this source"" lock.",M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R046,Copy safe playback diagnostics without headers/tokens/stream keys.,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R047,Preview server health history with data provenance.,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R048,Report wrong episode/incorrect season/corrupted source to local correction list.,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R049,Optional background pre-resolve of next episode from trusted sources with bounded resource use.,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R050,"Simulator/test mode for error 401/403/404/429, HLS playback fail and subtitles 503.",M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R051,Quality Auto / original offered quality / manual rendition.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R052,"Quality info: actual 360/480/720/1080/4K if known, bitrate, fps, codec and HDR.",M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R053,"Fit / Fill / Stretch / original pixels, with aspect reset.",M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R054,Safe zoom/pan for letterboxing or subtitles (do not hide text).,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R055,Rotate portrait/landscape; respect requested player landscape.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R056,Brightness slider/gesture where supported by OS.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R057,"Adjustable contrast, saturation, gamma and warmth for locally rendered content, not unsupported protected streams.",M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R058,Live color/HDR capability and HDR-to-SDR tone mapping when pipeline supports.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R059,Black-frame detector / static frame watchdog with opt-in recovery.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R060,Match original frame rate or display refresh when supported.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R061,Screenshot/scene bookmark where permitted; show capture restriction otherwise.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R062,"Hide/show controls, never auto-hide while paused if accessibility setting enabled.",M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R063,"Compact mini-player, fullscreen and PiP (subject to hardware/API restrictions).",M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R064,AirPlay route picker and remote playback status.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R065,Scaled preview thumbnails size and memory cap.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R066,Pin orientation independently of main-app theme.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R067,Off / From source / Embedded / External subtitle library.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R068,SRT/VTT loading and capability-checked ASS/SSA styling.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R069,Primary and secondary subtitle tracks (dual-language when both available).,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R070,Language order and fallback priorities per series.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R071,"Size, font, weight, stroke, shadow, background and opacity.",M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R072,Vertical offset (avoid face/scene) and safe-area anchoring.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R073,Horizontal alignment and line width/wrapping.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R074,Color settings and optional auto-contrast from video region.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R075,**Subtitle delay fine tuning** +/-0.05 or +/-0.1s; reset.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R076,Caption duration/speed adjustment when timing data permits.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R077,"**Automatic subtitle retry** on transient fetch error, honoring Retry-After.",M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R078,"Show track properties: language, SDH, forced-only, default, commentary, group.",M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R079,"""Foreign dialogue only"" forced-track preference.",M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R080,Smart language-priority auto-selection without losing manual override.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R081,Subtitle search in all local imported files; never spoof unlicensed availability.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R082,Preview 3–5 lines before choosing a candidate track.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R083,Auto-enable captions only for rewind replay then restore.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R084,Show/hide captions for the current scene only.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R085,Next/previous subtitle and repeat one subtitle interval.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R086,Caption scrolling transcript with tap-to-seek (if local/permitted).,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R087,"Select text to translate, define, copy and add to flashcards.",M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R088,Show ruby/furigana in Japanese Study Mode when language tools support it.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R089,Dual/subtitle overlap avoidance and per-track vertical offsets.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R090,Per-show subtitle style and delay profiles.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R091,Repair malformed timings for an imported sidecar with an undoable copy.,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R092,"PiP caption support matrix and fallback, with truthful status.",M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R093,Select original/dub audio tracks; show exact language and codec.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R094,"Volume and mute, respecting system/media route.",M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R095,**Audio delay** fine tuning +/-0.1s and reset where custom pipeline permits.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R096,Voice clarity/dialogue boost (only where signal path supports processing).,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R097,Night mode/dynamic range reduction and equalizer on supported audio output.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R098,Audio channel downmix/stereo/mono options when possible.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R099,Stereo balance and channel diagnostics.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R100,Audio-only background listening where system capability and rights allow.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R101,Keep pitch constant while slowing playback.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R102,Custom playback speed (e.g. 0.75x to 2.0x as engine permits).,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R103,Per-series preferred dub and track.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R104,Spatial audio route and available output formats (informational where AVPlayer controls externally).,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R105,Bluetooth/AirPlay output diagnostic and device latency notice.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R106,Audio description track preference where provided by media.,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R107,"""Replay dialogue"" preset with audio boost if available and temporary captions otherwise.",M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R108,Ask Kinetiq Brain about this anime/show at the current watched depth.,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R109,"Query ""who is this character?"" only with grounded metadata; spoiler-safe.",M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R110,Define/translate current subtitle line.,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R111,"Save vocabulary, pronunciation and sentence.",M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R112,Slow + repeat line; A/B learn loop.,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R113,Hide translation until tapped for self-testing.,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R114,Generate study card from authorized subtitle cue; export CSV/Anki-compatible cards.,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R115,Add personal note at timestamp; voice note only with explicit microphone permission.,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R116,"Search timestamped notes, subtitles and chapter headings.",M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R117,"Build ""Previously on"" summary only from available licensed/authorized text and watched range, with source and confidence.",M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R118,"Record original title, alternative spelling, Japanese reading, season/canon location.",M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R119,Spoiler Shield strength slider while browsing contextual details.,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R120,"""Find similar shows in my trusted catalog"" using AniList traits, displaying failed modules.",M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R121,Show next episode release time and related special/OVA.,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R122,Export episode progress state and source identity diagnostics.,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R123,Download episode / season / selected episodes (source/download availability permitting).,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R124,Choose quality/audio/subtitle package and storage target.,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R125,Estimate size before downloading; show unknown if no reliable estimate.,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R126,Wi-Fi only / mobile data cap / charging preference.,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R127,Pause/resume/retry/remove queued download.,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R128,Verify downloaded MP4/HLS and sidecar subtitle presence.,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R129,Travel Vault: *airplane-mode rehearsal* with actual short decode test on device.,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R130,Offline quality/compression preview and estimated battery/temperature.,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R131,Compare original and transcoded clip before accepting conversion.,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R132,Pin original / roll back transcoded edition.,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R133,"Auto-remove played episodes **only when user opts in**, with recoverable policy.",M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R134,"Smart queue reorder, group-by-season, episode language and priority.",M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R135,Add to Favorites/Watch Later/Study Later.,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R136,Mark Don't Auto Download This Show.,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R137,Export safe offline manifest and import compatibility report.,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R138,Duplicate local copy detection with non-destructive review.,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R139,Create Watch Room / Join by code or QR / Copy invite.,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R140,"Ready / Not Ready, host request-to-start.",M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R141,"Share current progress anchor, not video content.",M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R142,"Party drift indicator; ""resync with host"".",M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R143,Host pause / group pause / individual buffering policy.,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R144,Late join with source/edition alignment and title mismatch warning.,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R145,"Individual caption, audio, quality and playback preset.",M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R146,"Reaction emoji, chat and optional timestamped comments.",M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R147,Spoiler depth enforcement on messages and previews.,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R148,Rejoin after app restart/network loss without duplicate room.,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R149,Co-watch queue and vote next episode.,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R150,Private friend groups and report/block/mute/moderation settings.,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R151,"""Watch later together"" invite with time zone and no account leak.",M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R152,"Optional share to system Share Sheet, respecting content rights.",M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R153,"Existing Discord Presence status **unchanged**, never shared automatically to rooms.",M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R154,"Closed-caption quick toggle, VoiceOver output status, Reduced Motion, High Contrast.",M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R155,Larger subtitle and interface font independent of video zoom.,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R156,Single-handed player controls and left-/right-hand mode.,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R157,"Haptic intensity, disable gesture conflicts, keyboard control shortcuts.",M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R158,Safe-area diagnostics for PiP and landscape.,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R159,"Plain-language error explainer (HTTP, decoding, entitlement, subtitle).",M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R160,Advanced stream information and copyable redacted debug bundle.,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R161,"Buffer graph (last 60 seconds), stall count, dropped frames if API exposes.",M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R162,Data usage per episode and source; user-controlled history retention.,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R163,Battery/thermal warning before expensive encode or live processing.,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R164,"Source test matrix: probe video, audio, captions and PiP independently.",M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R165,"Quick Settings presets: Study, Cinema, Battery Saver, Travel, Low Data, Accessible.",M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R166,Restore factory presets for one episode vs entire application.,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R167,"Configurable shortcuts and Action Search by typing a verb (""sync"", ""caption delay"").",M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R168,"Crash-safe playback session restore and optional manual ""Report this"".",M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R169,"Show all enabled capabilities and ""why unavailable"" explanations.",M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+R170,"Test every action across Local MP4, HLS, trusted module, AirPlay and PiP, with explicit N/A rather than hiding failure.",M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B001,Instant play/pause,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B002,5/10/15/30-sec skip presets,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B003,Variable speed 0.25–4×,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B004,Temporary 2× hold,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B005,Smart speed,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B006,Frame step,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B007,Previous frame approximation,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B008,A–B repeat,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B009,Loop episode,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B010,Continuous season play,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B011,Stop after episode,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B012,Sleep timer,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B013,Auto-pause on sleep detection,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B014,Screen lock,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B015,Portrait mini player,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B016,Audio-only mode,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B017,Resume choice,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B018,Resume confidence,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B019,Playback presets,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B020,Per-series playback profile,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B021,Scrub thumbnails,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B022,Chapter markers,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B023,Intro marker,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B024,Recap marker,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B025,Credits marker,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B026,Post-credit marker,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B027,OP/ED markers,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B028,Bookmark timestamp,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B029,Bookmark note,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B030,Bookmark screenshot,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B031,Scene tags,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B032,Bookmark folders,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B033,Timeline search,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B034,“Where was that line?”,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B035,Rewatch heatmap,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B036,Progress correction,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B037,Mark watched from here,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B038,Spoiler-safe chapters,M03,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B039,Fit / fill / crop,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B040,Custom zoom,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B041,Aspect-ratio override,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B042,Crop editor,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B043,Rotation override,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B044,Flip horizontal/vertical,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B045,Brightness gesture,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B046,HDR status,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B047,Tone-map indicator,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B048,Deinterlace toggle,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B049,Video filter drawer,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B050,Match frame rate,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B051,Match dynamic range,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B052,Rotation lock,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B053,Safe-area crop presets,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B054,Battery saver playback,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B055,Track picker,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B056,Remember track per series,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B057,Original-language preference,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B058,Audio-description preference,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B059,Dialogue enhancement,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B060,Reduce loud sounds,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B061,Audio offset,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B062,Volume boost,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B063,Loudness normalization,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B064,Mono downmix,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B065,Left/right channel selection,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B066,Bluetooth latency profile,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B067,Headphone spatial toggle,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B068,Audio diagnostics,M07,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B069,Internal track picker,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B070,External file picker,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B071,Auto subtitle matching,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B072,Subtitle download provider,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B073,Dual subtitles,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B074,Subtitle offset,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B075,Auto sync assistant,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B076,Font family,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B077,Font size,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B078,Weight,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B079,Color,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B080,Outline/shadow,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B081,Background opacity,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B082,Position,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B083,Safe-area avoidance,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B084,Speaker labels,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B085,SDH filtering,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B086,Forced-only mode,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B087,“Subtitles on rewind”,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B088,“Subtitles on mute”,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B089,Subtitle phrase search,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B090,Vocabulary bookmark,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B091,Tap word to define,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B092,Furigana/reading helper,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B093,Translation comparison,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B094,Subtitle quality score,M04,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B095,All-source search,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B096,Single-source search,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B097,Never-hide-results mode,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B098,Source Passport,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B099,Availability truth panel,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B100,Source health score,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B101,Last verified timestamp,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B102,Source latency test,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B103,Source bandwidth estimate,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B104,Source capability matrix,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B105,Preferred source per title,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B106,Preferred source by language,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B107,Fallback chain,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B108,Manual source handoff,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B109,Seamless source handoff,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B110,Episode identity guard,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B111,Edition identity guard,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B112,Search timeout tuning,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B113,Parallel search streaming,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B114,Partial-results mode,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B115,Search diagnostics,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B116,Retry failed source,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B117,Result provenance,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B118,Global search,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B119,Natural-language Compass,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B120,Conversational Copilot,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B121,Time-to-watch filter,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B122,Mood filter,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B123,Completion-status filter,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B124,Dub/sub availability filter,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B125,Runtime filter,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B126,Unwatched-local filter,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B127,“Already available to me” filter,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B128,“Best source first” sort,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B129,Explain recommendations,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B130,Negative preference controls,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B131,Recommendation corrections,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B132,Similar-by-structure,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B133,Franchise graph,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B134,Watch-order modes,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B135,Upcoming calendar,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B136,Availability calendar,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B137,New-source alert,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B138,Subtitle-language alert,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B139,Dub-availability alert,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B140,Trailer hub,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B141,Extras/deleted scenes,M06,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B142,Unified title identity,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B143,Source-specific child records,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B144,Favorites,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B145,Smart collections,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B146,Manual collections,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B147,Watchlist,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B148,Dropped/on-hold states,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B149,Rewatch state,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B150,Ratings,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B151,Notes,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B152,Tags,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B153,Local-file matcher,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B154,Manual match override,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B155,Duplicate detector,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B156,Version grouping,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B157,Franchise shelf,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B158,“Haven’t watched” radar,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B159,Recently added,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B160,Recently available,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B161,Recently improved,M05,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B162,Episode download,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B163,Season download,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B164,Smart next episode,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B165,Download queue,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B166,Queue priorities,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B167,Wi‑Fi only,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B168,Charging-only,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B169,Night schedule,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B170,Storage budget,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B171,Per-series budget,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B172,Auto-delete watched,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B173,Keep N next episodes,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B174,Travel Vault,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B175,Subtitle readiness,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B176,Audio readiness,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B177,Integrity check,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B178,Expiry/license indicator,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B179,Download repair,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B180,Resume interrupted background task,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B181,Live Activity download progress,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B182,Download size estimator,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B183,Smart quality chooser,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B184,Server transcoded download,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B185,Local HEVC conversion,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B186,Quality-vs-size preview,M02,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B187,Unified progress,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B188,Per-source progress,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B189,Confidence-based resume,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B190,Cross-device sync,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B191,Offline sync merge,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B192,Conflict resolution UI,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B193,Trakt scrobble adapter,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B194,AniList/MAL status sync,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B195,Import histories,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B196,Export history,M01,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B197,SharePlay watch together,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B198,Cross-source watch together,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B199,Shared watchlist,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B200,Shared collections,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B201,Friend recommendations,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B202,Presence Studio,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B203,Spoiler-safe presence,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B204,Watch-room reactions,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B205,Scene share card,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B206,Incognito playback,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B207,Local-only profile,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B208,App lock,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B209,Hidden collection,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B210,Data dashboard,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B211,Per-integration consent,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B212,Clear source telemetry,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B213,Delete AI context,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B214,Export all user data,M08,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B215,Playback health panel,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B216,Stream manifest viewer,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B217,Codec inspector,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B218,Buffer graph,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B219,Network throughput graph,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B220,Stall log,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B221,Source retry log,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B222,Decoder path indicator,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B223,Battery cost indicator,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B224,Copy support bundle,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+B225,Playback issue reporter,M09,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-01,Living tab indicator,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-02,Shared-element route handoff,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-03,Gesture-locked transitions,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-04,Responsive touch springs,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-05,Contextual tab-bar glow,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-06,Scroll-aware navigation,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-07,Real content-ready launch,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-08,Recoverable transitions,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-09,Living posters,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-10,Artwork-lighted rails,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-11,Cinematic hero reveal,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-12,Momentum shelves,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-13,Genre atmosphere,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-14,Compass focus ripple,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-15,Search-result reshuffle,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-16,Continue Watching portal,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-17,Source-switch crossfade,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-18,Discovery mystery reveal,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-19,Uncropped poster-to-banner transition,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-20,Animated season navigator,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-21,Episode-progress tracks,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-22,Trailer reveal,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-23,Voice cast / staff carousel,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-24,Spoiler curtain,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-25,Download choices morph,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-26,Franchise timeline,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-27,Signature HUD choreography,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-28,Double-tap seek wave,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-29,Timeline precision mode,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-30,Chapter snap / episode handoff,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-31,Video-reactive ambient sides,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-32,Scene-reactive CaptionFlow,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-33,Word-timed Karaoke captions,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-34,Subtitle overlap solver,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-35,Transport status cues,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-36,PiP restoration animation,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-37,Favorite-heart constellation,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-38,Shelf reordering,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-39,Watched-progress ring,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-40,Smart collection reveal,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-41,Local Library import pulse,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-42,Download queue cascade,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-43,Download progress arcs,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-44,Quality Forge comparison,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-45,Travel Vault transition,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-46,Recoverable remove/undo,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-47,Brain source reveal,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-48,Correction suggestions,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-49,Confirmed action preview,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-50,Research progress,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-51,Privacy cue,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-52,Module card identity,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-53,Trust badge reveal,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-54,Installation progress wave,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-55,Update-diff flip,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-56,Diagnostics focus cue,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-57,Release-calendar timeline,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-58,New-episode preview,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-59,Notification stack choreography,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-60,Progress notification morph,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-61,Discord activity cue,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-62,Watch Room readiness ring,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-63,Lightweight reaction particles,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-64,Spoiler protection reveal,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-65,Theme crossfade,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-66,RGB Studio spectrum,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-67,Live motion preview,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-68,SFX sample board,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-69,Haptic signature library,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-70,Sound/motion profile export,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-71,Image-gallery immersion,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-72,Manga page turn,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-73,Text reader flow,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-74,Music album glow,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-75,Server link feedback,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-76,TV focus beam,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-77,Shared watch-state handoff,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+MV-78,Accessibility-first fallbacks,M10,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N001,"Velocity-aware Manga fetch scheduler using scroll speed, direction and predicted arrival time",APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N002,Decode queue deadline scheduler: visible pages > next screenful > chapter lookahead,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N003,Persistent compressed-image cache separate from decoded-pixel cache,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N004,Adaptive decoded-memory budget based on device RAM and thermal state,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N005,Page-height metadata preflight to stabilize LazyVStack estimates before decode,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N006,Scroll-anchor ledger storing logical chapter/page/ normalized offset,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N007,Reader “continuity recovery” after orientation change or memory eviction,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N008,Chapter manifest speculative fetch based on reading velocity,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N009,Seam-aware page stitching for split scans or unusually tall pages,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N010,Reader bandwidth governor with Wi‑Fi/cellular/offline profiles,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N011,“Warm next session” background prefetch for one authorized chapter,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N012,Adaptive prefetch depth learned locally from reading speed,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N013,"Page decode format negotiation: thumbnail, screen-fit, zoom-ready",APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N014,Reader hitch recorder that stores frame-drop context without page content,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N015,Visual “network gap” placeholder preserving exact page height,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N016,Nonblocking page retry queue with exponential backoff and visible state,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N017,Chapter boundary prewarming before separator enters viewport,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N018,"Continuous reader stress mode for 1,000+ logical pages in CI",APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N019,Low-power reader mode reducing decode radius and animation,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N020,"Manga “reading telemetry HUD” for developer builds: FPS, decode, cache, network",APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N021,Universal reading capability negotiation before module execution,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N022,Module capability compatibility score with explicit unsupported bridge reasons,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N023,Contract conformance test runner embedded in developer settings,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N024,Per-module deterministic fixture playback inside Kinetiq,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N025,Module sandbox capability tokens instead of global bridge access,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N026,Host allowlist enforcement at URLSession delegate boundary,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N027,Per-module network byte/time budgets shown in review UI,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N028,Runtime bridge version negotiation for contract evolution,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N029,Legacy image-ZIP adapter as a quarantined compatibility layer,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N030,Loose-file v1 internal normalized Manga graph adapter,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N031,Interactive-page bridge isolated in ephemeral WebKit process pool,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N032,Interactive module auto-disable after repeated challenge/failure state,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N033,Module “known good runtime” fingerprint by app version,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N034,Per-module rollback to last device-certified revision,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N035,Module startup cold/warm latency benchmark,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N036,Module response-shape schema diagnostics with redacted samples,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N037,"Module compatibility badges: Native, Direct JS, Interactive, Legacy",APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N038,Source disable-not-delete state for temporarily broken Manga modules,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N039,Automatic compatibility re-test after iOS or Kinetiq update,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N040,Permission diff screen before module updates,APEX/INFINITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N041,Title Space cross-medium adaptation graph,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N042,“Continue the story” bridge from watched anime endpoint to matching Manga chapter with confidence,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N043,"Franchise chronology simulator showing release, story and recommended orders side by side",ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N044,Edition comparison card for dub/sub/cut/remaster differences,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N045,"Canon confidence model distinguishing official, provider, heuristic and user-confirmed metadata",ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N046,Metadata disagreement inspector instead of silently selecting one provider,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N047,User-correctable canonical identity links with Undo and provenance,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N048,“Why this match?” evidence panel for Source Passport,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N049,Safe merge assistant for duplicate library entries,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N050,Split merged titles without losing history,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N051,Personal title aliases applied only locally,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N052,Franchise-level progress visualization,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N053,“Next canonical installment” button with availability truth,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N054,Adaptation completeness meter based only on verified mappings,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N055,Unified episode/chapter release uncertainty model,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N056,Release confidence bands instead of false exact countdowns,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N057,Provider conflict timeline for changed release dates,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N058,"Local release calendar forecasting from confirmed cadence, clearly marked estimate",ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N059,“What changed since last visit?” title digest,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N060,Per-title information density setting,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N061,"Intent-based Home session modes: 5 min, commute, evening, binge, read",ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N062,Home rail budget: user limits number of recommendation rails,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N063,Recommendation diversity control to reduce franchise repetition,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N064,Local “surprise me” constrained by actual source availability,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N065,"Fatigue-aware recommendations using recent session length, processed locally",ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N066,“Finish something” mode prioritizing nearly completed items,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N067,“No commitment” mode prioritizing shorts/one-shots/ single episodes,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N068,Smart rail explanation visible before opening an item,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N069,Recommendation reset for a title/genre without erasing history,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N070,Recommendation sandbox showing effect of preference changes before saving,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N071,"Context-aware Home rail ordering by current device state, never cloud-uploaded",ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N072,Separate “because you read” and “because you watched” influence controls,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N073,Availability-first discovery suppressing unavailable results only when user opts in,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N074,Source-blind discovery view followed by explicit availability resolution,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N075,Personal “never recommend” reasons,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N076,Discovery session history with backtracking,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N077,Search facets generated dynamically from active source capabilities,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N078,Search result clustering by canonical title,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N079,Search latency waterfall per source in diagnostics,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N080,Search result confidence/provenance chips,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N081,Player command palette searchable by action,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N082,Gesture conflict visualizer for player customization,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N083,"Seek-intent model distinguishing scrub, skip and chapter jump",VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N084,"Timeline density levels: simple, chapters, scenes, subtitles, diagnostics",VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N085,Player “temporary override” controls that automatically revert next episode,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N086,"Scene bookmark bundle storing timestamp, subtitle cue and source identity",VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N087,Playback recovery capsule storing last known-good URL/headers/source state locally,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N088,Seamless player engine recovery without destroying UI state,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N089,Quality stability preference: avoid oscillating adaptive quality,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N090,Data-budget-aware quality chooser,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N091,Source switch preview showing exact episode/edition match before committing,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N092,One-tap revert to previous source and playback position,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N093,"Multi-source “race” resolver with first valid exact match, not first response",VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N094,"Playback health overlay: throughput, buffer, dropped frames, decode route",VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N095,Hidden automatic retry limited by explicit retry budget,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N096,"User-visible degradation ladder: quality source retry, alternate source, stop",VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N097,Episode completion confidence to avoid accidental watched marks,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N098,Credits-aware completion without requiring automatic skipping,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N099,Interruption-aware resume after calls/route changes,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N100,Session continuity across PiP/fullscreen/Mini Player with one state machine,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N101,Subtitle semantic zones preventing faces/signs from being obscured,ORBIT/VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N102,Temporary subtitle magnifier for difficult lines,ORBIT/VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N103,“Hold to inspect line” freezes cue while video can optionally continue muted,ORBIT/VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N104,Subtitle source comparison with synchronized cue alignment,ORBIT/VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N105,Translation confidence shown per phrase,ORBIT/VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N106,Japanese morphological breakdown drawer,ORBIT/VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N107,Reading/video shared vocabulary ledger,ORBIT/VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N108,Vocabulary resurfacing in later subtitle/reader encounters,ORBIT/VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N109,Personal known-word threshold controlling furigana density,ORBIT/VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N110,Character-name pronunciation memory,ORBIT/VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N111,Local subtitle OCR fallback for authorized burned-in captions,ORBIT/VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N112,Caption readability heatmap for theme designers,ORBIT/VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N113,Subtitle latency calibration wizard,ORBIT/VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N114,Learning-session recap generated from saved cues only,ORBIT/VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N115,“Rewatch dialogue only” queue from bookmarked lines,ORBIT/VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N116,Reader OCR interaction mode integrated with dictionary/vocabulary,ORBIT/VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N117,Live TV channel warm-switch cache with bounded adjacent-channel preconnect,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N118,EPG confidence and freshness indicator,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N119,Channel provenance panel for source/module/playlist origin,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N120,Live playback recovery decision tree separated from VOD recovery,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N121,Channel health sampling without initiating full playback,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N122,“Last good channel state” restore after source refresh,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N123,Live channel duplicate merger with user confirmation,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N124,EPG gap visualization rather than blank cells,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N125,Channel-change latency benchmark per module,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N126,Live stream codec/container capability preflight,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N127,Timeshift buffer health indicator,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N128,Live “jump to real live” tactile detent,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N129,Sports/event spoiler-safe Live TV mode hiding score metadata,VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N130,"TVApp Live diagnostic package with manifest, resolver stage and AV error classification",VELOCITY,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N131,"Offline trip planner by duration, storage, battery and media mix",VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N132,Download verification that decodes representative segments/pages before marking ready,VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N133,Offline subtitle/audio completeness audit,VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N134,Download repair that fetches only missing/corrupt components,VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N135,Storage pressure simulator before bulk download,VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N136,Per-title offline expiry/revalidation state,VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N137,Read/watch-next auto-download budget shared across media types,VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N138,Wi‑Fi opportunity scheduler respecting battery/Low Power Mode,VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N139,Download integrity ledger with hashes where provider format permits,VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N140,Offline emergency mode disabling all network- dependent UI paths,VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N141,Local-first sync journal using append-only events,VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N142,Per-field conflict resolution instead of whole-record overwrite,VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N143,Sync replay preview before accepting destructive conflict resolution,VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N144,Device trust list with revoke capability,VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N145,Encrypted export bundle with independently restorable domains,VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N146,"“Private session” that never enters history, recommendations or sync",VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N147,Selective history redaction while preserving aggregate stats,VAULT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N148,Local AI data boundary inspector showing what context a request used,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N149,AI tool-call confirmation policy per action class,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N150,AI source citations inside Brain answers from app metadata/providers,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N151,AI hallucination guard requiring structured IDs for app actions,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N152,Model-version regression suite for Brain prompts,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N153,Offline on-device Brain mode for library-only queries,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N154,User-selectable AI provider boundary with local-first default,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N155,AI “explain but don’t act” safety mode,ORBIT,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N156,VoiceOver rotor shortcuts for player/reader actions,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N157,Assistive Access simplified Kinetiq experience,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N158,Large-control one-handed player layout,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N159,Haptic alternative for every critical SFX cue,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N160,Motion sensitivity preview for themes before applying,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N161,Contrast certification per theme/state in CI screenshots,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N162,Dynamic Type stress snapshots at extreme sizes,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N163,Switch Control traversal tests for player/reader,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N164,Accessible transcript mode with heading/landmark structure,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N165,Haptic chapter/scene boundary cues with disable option,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N166,Theme runtime token inspector for designers,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N167,Theme compatibility matrix across all app surfaces,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N168,Legacy-theme freeze tests preventing unintended drift,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N169,RGB Studio semantic-color generator with WCAG-aware constraints,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N170,Per-theme motion/SFX energy profiles,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N171,“Cinematic quiet” global mode suppressing nonessential sound/haptics,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N172,Theme transition preview rendered without committing preferences,AURORA,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N173,tvOS theme density adaptation rather than scaled iPhone layouts,HORIZON/FUSION,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N174,iPad tri-pane Title Space with persistent context rail,HORIZON/FUSION,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N175,External-display presentation mode for video while controls stay on iPad/iPhone,HORIZON/FUSION,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N176,Android design-token parity layer independent of SwiftUI implementation,HORIZON/FUSION,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N177,Cross-platform capability matrix generated from shared product contracts,HORIZON/FUSION,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N178,"CI performance budgets treated as test failures, not dashboard-only metrics",HORIZON/FUSION,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N179,Feature-evidence ledger linking requirement code → automated test device result,HORIZON/FUSION,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.
+KO-N180,Release readiness score that refuses “verified” status without required evidence classes,HORIZON/FUSION,pending_review,Preserved from iOS ledger; not yet certified for Fire OS.

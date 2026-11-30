@@ -1,0 +1,37 @@
+package com.kinetiq.player.fireos
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
+
+data class Profile(val id: String, val name: String, val color: Int, val language: String = "en")
+data class Progress(val position: Long, val duration: Long, val completed: Boolean, val updated: Long)
+class Store(context: Context) {
+    private val defaultLanguage = context.resources.configuration.locales[0].language.takeIf { it in listOf("en","de","tr") } ?: "en"
+    private val prefs = context.getSharedPreferences("kinetiq_aurora",Context.MODE_PRIVATE)
+    private fun arr(key: String) = runCatching { JSONArray(prefs.getString(key,"[]") ?: "[]") }.getOrDefault(JSONArray())
+    fun profiles(): List<Profile> = arr("profiles").objects(8).map { Profile(it.getString("id"),it.getString("name"),it.getInt("color"),it.optString("language","en")) }
+    private fun saveProfiles(items: List<Profile>) { prefs.edit().putString("profiles",JSONArray(items.map { JSONObject().put("id",it.id).put("name",it.name).put("color",it.color).put("language",it.language) }).toString()).apply() }
+    fun addProfile(name: String): Profile { require(profiles().size < 8 && name.trim().isNotBlank()); val p=Profile(UUID.randomUUID().toString(),name.trim().take(30),profiles().size%6,defaultLanguage); saveProfiles(profiles()+p); return p }
+    fun editProfile(p: Profile, name: String, language: String) { require(name.trim().isNotBlank()); saveProfiles(profiles().map { if(it.id==p.id) p.copy(name=name.trim().take(30),language=language) else it }) }
+    fun deleteProfile(p: Profile) { saveProfiles(profiles().filterNot { it.id==p.id }); val e=prefs.edit(); prefs.all.keys.filter { it.startsWith("p:${p.id}:") }.forEach { e.remove(it) }; e.apply() }
+    fun sources(): List<Source> = arr("sources").objects(20).map { Source(it.getString("id"),it.getString("name"),it.getString("url")) }
+    private fun saveSources(s: List<Source>) { prefs.edit().putString("sources",JSONArray(s.map { JSONObject().put("id",it.id).put("name",it.name).put("url",it.url) }).toString()).apply() }
+    fun addSource(name: String, url: String): Source { val u=Policy.https(url) ?: error("Enter a valid HTTPS URL"); val id=sha(u); val list=sources(); require(list.size<20 || list.any { it.id==id }); val s=Source(id,name.trim().take(60).ifBlank { Policy.host(u) ?: "Source" },u); saveSources(list.filterNot { it.id==id }+s); return s }
+    fun removeSource(s: Source) = saveSources(sources().filterNot { it.id==s.id })
+    private fun pk(p: String,k: String) = "p:$p:$k"
+    fun favorites(p: String): Set<String> = prefs.getStringSet(pk(p,"favorites"),emptySet())?.toSet() ?: emptySet()
+    fun toggleFavorite(p: String,k: String) { val f=favorites(p).toMutableSet(); if(!f.add(k)) f.remove(k); prefs.edit().putStringSet(pk(p,"favorites"),f).apply() }
+    fun progress(p: String,k: String): Progress? = runCatching { JSONObject(prefs.getString(pk(p,"progress:${sha(k)}"),null) ?: return null).let { Progress(it.getLong("position"),it.getLong("duration"),it.getBoolean("completed"),it.getLong("updated")) } }.getOrNull()
+    fun writeProgress(p: String,k: String,pos: Long,dur: Long,completed: Boolean) { if(pos<0 || dur<=0) return; prefs.edit().putString(pk(p,"progress:${sha(k)}"),JSONObject().put("position",pos.coerceAtMost(dur)).put("duration",dur).put("completed",completed).put("updated",System.currentTimeMillis()).toString()).apply() }
+    fun autoplay(p: String) = prefs.getBoolean(pk(p,"autoplay"),true)
+    fun toggleAutoplay(p: String) { prefs.edit().putBoolean(pk(p,"autoplay"),!autoplay(p)).apply() }
+    fun quality(p: String) = prefs.getInt(pk(p,"quality"),1080)
+    fun setQuality(p: String,v: Int) { prefs.edit().putInt(pk(p,"quality"),v).apply() }
+    fun clearHistory(p: String) { val e=prefs.edit(); prefs.all.keys.filter { it.startsWith(pk(p,"progress:")) }.forEach { e.remove(it) }; e.apply() }
+}
+object PlaybackSession {
+    data class Data(val profile: Profile,val title: Title,val episodeIndex: Int)
+    var data: Data? = null
+}

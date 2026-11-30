@@ -1,0 +1,63 @@
+package com.kinetiq.player.fireos
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.graphics.Color
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.PlayerView
+
+@androidx.annotation.OptIn(UnstableApi::class)
+class PlaybackActivity : Activity() {
+    private lateinit var data: PlaybackSession.Data
+    private lateinit var store: Store
+    private lateinit var view: PlayerView
+    private lateinit var heading: TextView
+    private lateinit var controls: LinearLayout
+    private var player: ExoPlayer?=null
+    private var episode=0
+    private var server=0
+    private var undo: Int?=null
+    private var lastPosition=0L
+    private var failed=false
+    private var finishedEpisode=false
+    private val main=Handler(Looper.getMainLooper())
+    private val tick=object:Runnable{override fun run(){save();main.postDelayed(this,5000)}}
+    private fun current()=data.title.episodes[episode]
+    private fun key()=data.title.episodeKey(current())
+    private fun dp(v:Int)=(v*resources.displayMetrics.density+0.5f).toInt()
+    override fun onCreate(state:Bundle?){super.onCreate(state);val session=PlaybackSession.data;if(session==null){finish();return};data=session;store=Store(this);episode=state?.getInt("episode")?.coerceIn(data.title.episodes.indices)?:data.episodeIndex;server=state?.getInt("server")?.coerceIn(current().streams.indices)?:0;lastPosition=state?.getLong("pos")?:resume();window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);window.decorView.systemUiVisibility=5894
+        val root=FrameLayout(this).apply{setBackgroundColor(Color.BLACK)};view=PlayerView(this).apply{setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING);setControllerAutoShow(true);setControllerShowTimeoutMs(6000);setShowNextButton(false);setShowPreviousButton(false)};root.addView(view,FrameLayout.LayoutParams(-1,-1));val top=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(10),dp(20),dp(8));setBackgroundColor(0xbb101116.toInt())};heading=TextView(this).apply{setTextColor(Color.WHITE);textSize=18f};top.addView(heading);controls=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL};top.addView(controls);root.addView(top,FrameLayout.LayoutParams(-1,-2,Gravity.TOP));setContentView(root);view.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener{visible->top.visibility=visible});buildControls();main.postDelayed(tick,5000)
+    }
+    private fun resume()=if(data.title.kind=="live")0L else store.progress(data.profile.id,key())?.takeUnless{it.completed}?.position?:0L
+    private fun label() { heading.text="${data.title.name}  •  ${current().label}  •  ${current().streams[server].label}" }
+    private fun action(label:String,doIt:()->Unit){val b=android.widget.Button(this).apply{text=label;isFocusable=true;isAllCaps=false;setOnClickListener{doIt()}};controls.addView(b,LinearLayout.LayoutParams(-2,dp(43)))}
+    private fun buildControls(){controls.removeAllViews();label();action("Back"){finish()};if(episode>0)action("Previous"){changeEpisode(episode-1)};if(episode+1<data.title.episodes.size)action("Next"){changeEpisode(episode+1)};if(current().streams.size>1)action("Servers"){val choices=current().streams.map{it.label}.toTypedArray();AlertDialog.Builder(this).setTitle("Choose server").setSingleChoiceItems(choices,server){d,i->d.dismiss();switch(i)}.setNegativeButton("Cancel",null).show()};if(undo!=null)action("Undo"){val old=undo!!;undo=null;switch(old,false)};action("Audio / Subs"){tracks()};action("Fit / Fill"){view.resizeMode=if(view.resizeMode==androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT)androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM else androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT};action("Retry"){start(lastPosition)}}
+    private fun tracks(){val p=player?:return;val groups=p.currentTracks.groups.filter{it.type==C.TRACK_TYPE_AUDIO||it.type==C.TRACK_TYPE_TEXT};val labels=mutableListOf("Subtitles off","Automatic tracks");val selections=mutableListOf<Pair<androidx.media3.common.TrackGroup,Int>>();groups.forEach{g->for(i in 0 until g.length){if(g.isTrackSupported(i)){val f=g.getTrackFormat(i);labels.add((if(g.type==C.TRACK_TYPE_TEXT)"Subtitle" else "Audio")+": "+(f.label?:f.language?:"Track ${i+1}"));selections.add(g.mediaTrackGroup to i)}}};AlertDialog.Builder(this).setTitle("Audio & subtitles").setItems(labels.toTypedArray()){_,i->val b=p.trackSelectionParameters.buildUpon();when(i){0->b.clearOverridesOfType(C.TRACK_TYPE_TEXT).setTrackTypeDisabled(C.TRACK_TYPE_TEXT,true);1->b.clearOverridesOfType(C.TRACK_TYPE_TEXT).clearOverridesOfType(C.TRACK_TYPE_AUDIO).setTrackTypeDisabled(C.TRACK_TYPE_TEXT,false);else->{val (g,n)=selections[i-2];b.setTrackTypeDisabled(g.type,false).setOverrideForType(androidx.media3.common.TrackSelectionOverride(g,n))}};p.trackSelectionParameters=b.build()}.show()}
+    private fun switch(next:Int,recordUndo:Boolean=true){if(next==server)return;save();val pos=lastPosition;if(recordUndo)undo=server;server=next;buildControls();start(pos)}
+    private fun changeEpisode(i:Int){save();episode=i;server=0;undo=null;finishedEpisode=false;lastPosition=resume();buildControls();start(lastPosition)}
+    private fun start(position:Long){release();failed=false;finishedEpisode=false;lastPosition=position;val stream=current().streams[server];val factory=DefaultMediaSourceFactory(OkHttpDataSource.Factory(Network.client)).setLoadErrorHandlingPolicy(object: androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy(){override fun getRetryDelayMsFor(info: androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.LoadErrorInfo):Long {val code=generateSequence<Throwable>(info.exception){it.cause}.filterIsInstance<androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode;return if(code in listOf(401,403,429,503)||generateSequence<Throwable>(info.exception){it.cause}.any{it.message=="Source cooldown active"}) C.TIME_UNSET else super.getRetryDelayMsFor(info)}});val p=ExoPlayer.Builder(this).setMediaSourceFactory(factory).setSeekBackIncrementMs(10000).setSeekForwardIncrementMs(10000).build();player=p;view.player=p;p.trackSelectionParameters=p.trackSelectionParameters.buildUpon().setMaxVideoSize(Int.MAX_VALUE,store.quality(data.profile.id)).build();val m=MediaItem.Builder().setUri(stream.url).apply{if(stream.mime.isNotBlank())setMimeType(stream.mime);setSubtitleConfigurations(stream.subtitles.map{s->MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(s.url)).setLanguage(s.language).setMimeType(s.mime).build()})}.build();p.setMediaItem(m);if(position>0&&data.title.kind!="live")p.seekTo(position);p.addListener(object:Player.Listener{override fun onPlaybackStateChanged(state:Int){if(state==Player.STATE_ENDED){finishedEpisode=true;save(true);if(data.title.kind!="live"&&store.autoplay(data.profile.id)&&episode+1<data.title.episodes.size)main.post{if(player===p&&!isFinishing)changeEpisode(episode+1)}}};override fun onPlayerError(error:PlaybackException){if(player!==p||isFinishing)return;save();failed=true;val code=generateSequence<Throwable>(error){it.cause}.filterIsInstance<androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode;val message=when(code){401,403->"Access denied by provider. No automatic retry.";429,503->"Provider unavailable or rate limited. Try later.";else->"Playback failed (${error.errorCodeName}). Choose another authorized server or retry."};AlertDialog.Builder(this@PlaybackActivity).setTitle("Playback stopped").setMessage(message).setPositiveButton("OK",null).show();view.showController()}});p.prepare();p.playWhenReady=true;view.showController();view.requestFocus()}
+    private fun save(complete:Boolean=finishedEpisode){val p=player?:return;val duration=p.duration;val pos=p.currentPosition;if(duration>0&&pos>=0&&!failed&&data.title.kind!="live"){lastPosition=pos;store.writeProgress(data.profile.id,key(),pos,duration,complete)}}
+    private fun release(){view.player=null;player?.release();player=null}
+    override fun onStart(){super.onStart();if(::data.isInitialized&&player==null)start(lastPosition)}
+    override fun onStop(){if(::data.isInitialized){save();release()};super.onStop()}
+    override fun onSaveInstanceState(out:Bundle){if(::data.isInitialized){save();out.putInt("episode",episode);out.putInt("server",server);out.putLong("pos",lastPosition)};super.onSaveInstanceState(out)}
+    override fun onDestroy(){main.removeCallbacksAndMessages(null);if(::view.isInitialized)release();if(isFinishing)PlaybackSession.data=null;super.onDestroy()}
+    override fun dispatchKeyEvent(event:KeyEvent):Boolean{if(event.action==KeyEvent.ACTION_DOWN&&player!=null){when(event.keyCode){KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE->{val p=player!!;if(p.isPlaying)p.pause() else p.play();return true};KeyEvent.KEYCODE_MEDIA_REWIND->{player!!.seekBack();return true};KeyEvent.KEYCODE_MEDIA_FAST_FORWARD->{player!!.seekForward();return true};KeyEvent.KEYCODE_DPAD_CENTER->{if(!view.isControllerFullyVisible()){view.showController();return true}}}};return super.dispatchKeyEvent(event)}
+}

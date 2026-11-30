@@ -1,0 +1,449 @@
+{
+  "baseline_commit": "2953b077dc90adf9ed0acb8748443a74828a501e",
+  "files": [
+    {
+      "file": "Kinetiq/App/KinetiqApp.swift",
+      "sha256": "97af6705de06b259b63edb36887f4dffa188916b25445f96b900cebcb0990d07",
+      "status": "partial_reimplementation",
+      "note": "Some TV-equivalent behavior exists in AURORA 01A; audit remaining functionality."
+    },
+    {
+      "file": "Kinetiq/App/MainTabView.swift",
+      "sha256": "d44ac8c521a212a4d03a8f17cab221ae2c569b5f2f025d07988c834e68fc0255",
+      "status": "partial_reimplementation",
+      "note": "Some TV-equivalent behavior exists in AURORA 01A; audit remaining functionality."
+    },
+    {
+      "file": "Kinetiq/Core/Brand/BrandTagline.swift",
+      "sha256": "9182d85ab63d1faf3e546e4e4c4b4275dae07d18fc8bb56c4c15b4396a4f8d65",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Core/Brand/LaunchTaglineStore.swift",
+      "sha256": "078bd7c223ea6161ba7ea144964f2eecc2e2f8fef2466e384816ed1f3017f5c2",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Core/Design/AppAppearance.swift",
+      "sha256": "0cf223de1df049ec2e24f92d00e5bd9cd1e944c7d40b74084689b3ef7e3f4d86",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Core/Design/KinetiqPalette.swift",
+      "sha256": "7204690161f7c99b295989da174473d50c04f4efbcda62ca8f1e3c876f1b40a4",
+      "status": "partial_reimplementation",
+      "note": "Some TV-equivalent behavior exists in AURORA 01A; audit remaining functionality."
+    },
+    {
+      "file": "Kinetiq/Core/Media/KinetiqContinuity.swift",
+      "sha256": "89f08c5c45efc768c50318d4614195b252b71b76a4300d1b797a67f8dc312aa2",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Core/Media/KinetiqMediaConnections.swift",
+      "sha256": "eecb966602d06a842d7db8e7f56fa1fda5676a76b23a443f41677ab308db2289",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Core/Media/KinetiqSyncVault.swift",
+      "sha256": "203d3c7b1bc33867dd3e04d93a8a2b26213bcca9725ea14a2b9b2fe3d13ed0fb",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Core/Media/MediaThumbnailCache.swift",
+      "sha256": "a5390f85aef39060b459c93f41cd8c80bc311fc882a7812027e6959d0028cac1",
+      "status": "partial_reimplementation",
+      "note": "Some TV-equivalent behavior exists in AURORA 01A; audit remaining functionality."
+    },
+    {
+      "file": "Kinetiq/Core/Media/Titan01LRatePolicy.swift",
+      "sha256": "61e152121cb441b8b7546d95049eda89568cc4543511382d57839de6da4fb82b",
+      "status": "partial_reimplementation",
+      "note": "Some TV-equivalent behavior exists in AURORA 01A; audit remaining functionality."
+    },
+    {
+      "file": "Kinetiq/Core/Media/Titan01LReaderContinuity.swift",
+      "sha256": "095eb3b5a671bbc99da9876a65c19df68a96f888ec2b98a9130a511694e22d1c",
+      "status": "excluded_tv_scope",
+      "note": "Manga and offline downloads excluded by owner; mixed features reviewed separately."
+    },
+    {
+      "file": "Kinetiq/Core/Media/Titan01LSourceContinuity.swift",
+      "sha256": "c91ac82a27cc1e0c18858ca34e9b11f62218af5271d2aaf2ead62eaee8a0e253",
+      "status": "partial_reimplementation",
+      "note": "Some TV-equivalent behavior exists in AURORA 01A; audit remaining functionality."
+    },
+    {
+      "file": "Kinetiq/Core/Media/Titan01MQualityPolicy.swift",
+      "sha256": "66a6e233ac11255bd33883934bfdb90286bb89172b6e8cb89a4c7c8a5652adf9",
+      "status": "partial_reimplementation",
+      "note": "Some TV-equivalent behavior exists in AURORA 01A; audit remaining functionality."
+    },
+    {
+      "file": "Kinetiq/Core/Storage/AppStorageKey.swift",
+      "sha256": "84ff8ac683ab7430e6034db7304fc38dc2127fa275dc2d384998be4f37ce877d",
+      "status": "partial_reimplementation",
+      "note": "Some TV-equivalent behavior exists in AURORA 01A; audit remaining functionality."
+    },
+    {
+      "file": "Kinetiq/Features/Discovery/KinetiqBrain.swift",
+      "sha256": "be11772b90d0b3e5e11499cd5b9128eb79b3e511f8af93aee61c1222dac2cd60",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Discovery/KinetiqNativeBrain.swift",
+      "sha256": "288debd96757a5923c243b3769e3a98c2c07cc2f50ea5d23d1f9eae698e1fdd3",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Discovery/KinetiqSmartDiscovery.swift",
+      "sha256": "784b0c6a79b329a0be96767e98836ea2c041d158c16e37dc7082319b77f5d7c0",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Discovery/KinetiqStudyDeck.swift",
+      "sha256": "72e9f1a96d0ff0e700daa9f09c60daa3d5e7739ed353683765c7558d2b7b4986",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Discovery/KinetiqViewingInsights.swift",
+      "sha256": "c1d0a62e8c915e8e93f8e6f99ad97083c88d8ba9b5d148d0ac62586bd563e8c9",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Downloads/KinetiqOfflineDownloads.swift",
+      "sha256": "b291c335a50124022e9ec6aaf4f574a41e5f074e4afca2fb9514bcc6f12e6d1f",
+      "status": "excluded_tv_scope",
+      "note": "Manga and offline downloads excluded by owner; mixed features reviewed separately."
+    },
+    {
+      "file": "Kinetiq/Features/Downloads/KinetiqOfflineViews.swift",
+      "sha256": "f968f76cc578dff83b9dfa7c6131d97060f8757a3a317827ca26233398d7026e",
+      "status": "excluded_tv_scope",
+      "note": "Manga and offline downloads excluded by owner; mixed features reviewed separately."
+    },
+    {
+      "file": "Kinetiq/Features/Downloads/KinetiqQualityForge.swift",
+      "sha256": "42db72402cff033d48798d7b29e110ff12482e44cc3932b313f355916212ce81",
+      "status": "excluded_tv_scope",
+      "note": "Manga and offline downloads excluded by owner; mixed features reviewed separately."
+    },
+    {
+      "file": "Kinetiq/Features/Downloads/KinetiqTravelVault.swift",
+      "sha256": "46020ef74d6a82d940b24f6c9d2bf2dfde491248bb87b4de574cc7454e65b598",
+      "status": "excluded_tv_scope",
+      "note": "Manga and offline downloads excluded by owner; mixed features reviewed separately."
+    },
+    {
+      "file": "Kinetiq/Features/Home/HomeView.swift",
+      "sha256": "ee753e325ef65b58cd276b8a0175100f98eeb62542fffbc68d699e0da97f4053",
+      "status": "partial_reimplementation",
+      "note": "Some TV-equivalent behavior exists in AURORA 01A; audit remaining functionality."
+    },
+    {
+      "file": "Kinetiq/Features/Home/KinetiqMangaLibrary.swift",
+      "sha256": "09690f3cd441e923aa9552f8430288799b36c308564058c0e062bccb18d4fdb1",
+      "status": "excluded_tv_scope",
+      "note": "Manga and offline downloads excluded by owner; mixed features reviewed separately."
+    },
+    {
+      "file": "Kinetiq/Features/Home/KinetiqOnlineManga.swift",
+      "sha256": "05f22d0ffa6fe72251eb14512d1bde30b86b894cd311dfb6f3e1a6337d860c50",
+      "status": "excluded_tv_scope",
+      "note": "Manga and offline downloads excluded by owner; mixed features reviewed separately."
+    },
+    {
+      "file": "Kinetiq/Features/Home/KinetiqReadingModuleRuntime.swift",
+      "sha256": "835bd09845996b3db87e076f5a39a4b4d1e23a9cefb0a067d1732d516b4e51b2",
+      "status": "excluded_tv_scope",
+      "note": "Manga and offline downloads excluded by owner; mixed features reviewed separately."
+    },
+    {
+      "file": "Kinetiq/Features/Integrations/KinetiqDiscordPresence.swift",
+      "sha256": "1ad45490be3e40cc8374a1822ef1a73600cd2727b68d96b1302a4eb9a07b502a",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Integrations/KinetiqDiscordPresenceSettingsView.swift",
+      "sha256": "78b30e4515221996e5de165b72a53b62e8816775ce2e80cf8bfb4d94f9eed4d1",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Library/ExternalSubtitleSupport.swift",
+      "sha256": "84fe3354a1bbe4e1a423076d0b57f15aa9ead50649f040df2ec9c5ac48cee172",
+      "status": "partial_reimplementation",
+      "note": "Some TV-equivalent behavior exists in AURORA 01A; audit remaining functionality."
+    },
+    {
+      "file": "Kinetiq/Features/Library/KinetiqLibraryDoctor.swift",
+      "sha256": "5139a398221caff1d9ee0b82a87db5cc3f0ed995eb47c82e7764f9e203cfaac3",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Library/LibraryView.swift",
+      "sha256": "2d5147ea8a79aaeed5a031e77b89b8d080508b76a683b364ed585fb19e373c22",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Library/PlaybackQueueController.swift",
+      "sha256": "34ecd79555af6eddd978d43dd2403b2be01f36a75521b595e6b73844d42cc915",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Library/PlaybackQueuePanel.swift",
+      "sha256": "ebeb5e19c6c65a6480dcef1c7c43f4fb092efc0cd0ee86f6967394401069b332",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Modules/KinetiqMetadataEnrichment.swift",
+      "sha256": "ad370cfeb1e643ee32fbf266550df3a3d36c38b3b5bfa90c5c9d396d13f1703a",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Modules/KinetiqPlayerQuickDeck.swift",
+      "sha256": "dc4e14df66179c6e091d2f2f147061efbfdc7001640c0bf0bd344d30e695d220",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Modules/KinetiqRecoveryCenter.swift",
+      "sha256": "607262c13ccccff8fd8e212d83b8f4acce0590a71dd1797e279ec5a2536a963e",
+      "status": "partial_reimplementation",
+      "note": "Some TV-equivalent behavior exists in AURORA 01A; audit remaining functionality."
+    },
+    {
+      "file": "Kinetiq/Features/Modules/KinetiqSpoilerShield.swift",
+      "sha256": "30957b4a60b0de9df5781164e5ddc66d7edb73fbf3fa5545f9331c41fa635d7c",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Modules/KinetiqSubStudio.swift",
+      "sha256": "9063416b1ca62466f1295c5f00fb4fbd0d232abfe43b5366f33b03367378a962",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Modules/KinetiqUnifiedPlayer.swift",
+      "sha256": "3c77dadddcc771ba0b7551bc0217c5e59e2132f2e4e5c86511e21850e5580ae6",
+      "status": "partial_reimplementation",
+      "note": "Some TV-equivalent behavior exists in AURORA 01A; audit remaining functionality."
+    },
+    {
+      "file": "Kinetiq/Features/Modules/ModuleDiscoverySupport.swift",
+      "sha256": "9ad1512cf67412e20b83a8c88a7cbd3a3969c81f72858c02572325072b1cdd30",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Modules/ModuleDiscoveryViews.swift",
+      "sha256": "22e233baef7f13d06605849d4e1fa913146b8287d09fd4415697f1e35dd5afc1",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Modules/ModulePackageManager.swift",
+      "sha256": "1a47f5d7d4ffba9c832bc6ee5ef509911560ffebfc3072ae06b283cc84a3050a",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Modules/ModulePlayerView.swift",
+      "sha256": "1d368c070ae9e947ccb4800c840338fd34de7f705d03f02ae22743528e5aeb85",
+      "status": "partial_reimplementation",
+      "note": "Some TV-equivalent behavior exists in AURORA 01A; audit remaining functionality."
+    },
+    {
+      "file": "Kinetiq/Features/Modules/ModuleRuntime.swift",
+      "sha256": "30bac7a3cf27977c7f016e3b5bcb0be3d708fe963ad23cd7f9943f8fac09499a",
+      "status": "partial_reimplementation",
+      "note": "Some TV-equivalent behavior exists in AURORA 01A; audit remaining functionality."
+    },
+    {
+      "file": "Kinetiq/Features/Modules/ModuleSourcesView.swift",
+      "sha256": "524c622c38193b708a8dff9dd02ea9f1e2cd2fbc88c92b5d7544a8d1d4bed67c",
+      "status": "partial_reimplementation",
+      "note": "Some TV-equivalent behavior exists in AURORA 01A; audit remaining functionality."
+    },
+    {
+      "file": "Kinetiq/Features/Modules/NativeHLSSubtitleBridge.swift",
+      "sha256": "613ed5a162e76f1644ef8a1200866cab2f56dcc0e48858d16b95bef64ec3f53e",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Settings/KinetiqNexus.swift",
+      "sha256": "d3852e20ad8fc71ee33da925aba80fd05345a59af13315dc7191ae6711fc17df",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "Kinetiq/Features/Settings/SettingsView.swift",
+      "sha256": "680be28941601455fdab2c7922b1ebe895b0cdb944e06030fed3f221b60524f5",
+      "status": "partial_reimplementation",
+      "note": "Some TV-equivalent behavior exists in AURORA 01A; audit remaining functionality."
+    },
+    {
+      "file": "Kinetiq/Features/Social/KinetiqWatchPlans.swift",
+      "sha256": "d794da19cf505fcaf82835548f5bff96352af74878ac5faa828c6f02fdc6a208",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "KinetiqTests/DiscordPresenceContractTests.swift",
+      "sha256": "74fe80362ee7c37b29f77b9257f1a07ff5dbc57c5ad0ee9d73018298e82f4163",
+      "status": "reference_test",
+      "note": "Original XCTest evidence; requires equivalent Kotlin/device tests."
+    },
+    {
+      "file": "KinetiqTests/KinetiqCompassContractTests.swift",
+      "sha256": "6f8a26c4ccf47ae3a0c6fe3457663f3b3badd347cf6df094feb088428ac5885e",
+      "status": "reference_test",
+      "note": "Original XCTest evidence; requires equivalent Kotlin/device tests."
+    },
+    {
+      "file": "KinetiqTests/KinetiqMetadataContractTests.swift",
+      "sha256": "e8e5694df90fefc807c77993cea12c0ee725e8232120b823fb1a8726edab387d",
+      "status": "reference_test",
+      "note": "Original XCTest evidence; requires equivalent Kotlin/device tests."
+    },
+    {
+      "file": "KinetiqTests/KinetiqNexusContractTests.swift",
+      "sha256": "02ea5f21552b378137b77075dbb8986838505ddcdcfc9ef2344d8331283fcdd5",
+      "status": "reference_test",
+      "note": "Original XCTest evidence; requires equivalent Kotlin/device tests."
+    },
+    {
+      "file": "KinetiqTests/KinetiqPlayerPersonalizationTests.swift",
+      "sha256": "5ae1883742c1ace181ef67ba3595793f82eacc53987821e1821215dfff505926",
+      "status": "reference_test",
+      "note": "Original XCTest evidence; requires equivalent Kotlin/device tests."
+    },
+    {
+      "file": "KinetiqTests/KinetiqPowerCenterContractTests.swift",
+      "sha256": "5e67ad9332f094dfb3436dc05f3e1388204f4f93a6cbe556343d0c1a93f84b66",
+      "status": "reference_test",
+      "note": "Original XCTest evidence; requires equivalent Kotlin/device tests."
+    },
+    {
+      "file": "KinetiqTests/KinetiqRecoveryStudyContractsTests.swift",
+      "sha256": "038091cd501b76dcaee7ef254b233efadc2ad1f435bd0c7784b6de5004a4c371",
+      "status": "reference_test",
+      "note": "Original XCTest evidence; requires equivalent Kotlin/device tests."
+    },
+    {
+      "file": "KinetiqTests/ModuleDiscoveryContractTests.swift",
+      "sha256": "91585a1527021be1a9cf0db43325f139c20339a77b0e300c3c09b23418bbb128",
+      "status": "reference_test",
+      "note": "Original XCTest evidence; requires equivalent Kotlin/device tests."
+    },
+    {
+      "file": "KinetiqTests/OfflineDownloadContractTests.swift",
+      "sha256": "03d14dfd6409f0d950c8479edce294d15b09fca31d8e1c07c546daf4b83684a1",
+      "status": "reference_test",
+      "note": "Original XCTest evidence; requires equivalent Kotlin/device tests."
+    },
+    {
+      "file": "KinetiqTests/PlaybackQueueStoreTests.swift",
+      "sha256": "5dfc8ff889de8767437e631e045d6a01fb081882d109d66de08a2f4fb0635600",
+      "status": "reference_test",
+      "note": "Original XCTest evidence; requires equivalent Kotlin/device tests."
+    },
+    {
+      "file": "KinetiqTests/TaglineSelectorTests.swift",
+      "sha256": "affedd5df6ced10e590ea3b6a029a5895694fd4d99808c23d631d5a88fe0a4e2",
+      "status": "reference_test",
+      "note": "Original XCTest evidence; requires equivalent Kotlin/device tests."
+    },
+    {
+      "file": "tests/fixtures/omega08_continuity_assertions.swift",
+      "sha256": "063309c7d76647f43729738dd95c9533bf6b390886eefa94864e6d5ad6baf5e4",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "tests/fixtures/omega09_live_reading_assertions.swift",
+      "sha256": "aab4f6efd5b4444fde54c62a4177cce97f7ba801239f51ef79952ad491739087",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "tests/fixtures/omega10_reading_module_assertions.swift",
+      "sha256": "21bc3a37245c123d8477f57aad6d0a3c55f6c4b8f26fe71bd4d072769ba90470",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "tests/fixtures/omega11_reader_strip_assertions.swift",
+      "sha256": "2bc4b05b4e680e49b22fae77a41e4d956b5b834b90d007eb0b579c1113dbd15a",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "tests/fixtures/titan01_apex_assertions.swift",
+      "sha256": "db1b81748c8bc18c5d124568e32f0b9f44d773f10d64d3e4ff7c7c8551df8f6d",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "tests/fixtures/titan01b_manga_assertions.swift",
+      "sha256": "494b3ee59c590aa166e5e08a49ef0811b55e463fd05a80d39eff8e1fc794a322",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "tests/fixtures/titan01c_r2_source_switch_assertions.swift",
+      "sha256": "beabdc78954ed5976b856fba01fcc065743d108514fe2d53575cd00889417b14",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "tests/fixtures/titan01c_reader_assertions.swift",
+      "sha256": "5f32cbcd4ce7f9d30820bbd673d4443fc245a064424073d227e20981bf348489",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "tests/fixtures/titan01d_vault_assertions.swift",
+      "sha256": "95023f07e1c56fdbd98c53a186ca408346b5ce7512f2a6c75de5356474e4d519",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "tests/fixtures/titan01l_rate_reader_assertions.swift",
+      "sha256": "4de5cc32c604ac2c9ddbca489a3c36916af9b99598bc3895d024968d0670b2ef",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "tests/fixtures/titan01m_source_quality_assertions.swift",
+      "sha256": "a331818998cb67b44a89c963fac757691e4e13a36fa7044eaed5987bca443e44",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    },
+    {
+      "file": "tests/fixtures/titan01n_assertions.swift",
+      "sha256": "5ba6bb0d255bb1f2681f0db064f4599aca4daa17222adbf2e96d6b51ae0d3a6d",
+      "status": "pending",
+      "note": "Review platform-specific behavior; no parity claim."
+    }
+  ]
+}
