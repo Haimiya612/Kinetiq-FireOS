@@ -130,9 +130,9 @@ class MainActivity : Activity() {
         body.add(Themes.header(this,large=true,keepSignature=store.keepSignature(profile!!.id)),-2,56)
         body.add(text("Update Center",32f,true));body.add(text("Installed: ${updates.version} • build ${updates.build}",17f));body.add(text(updates.status,18f))
         val offer=updates.offer
-        if(offer!=null){body.add(text("Available: ${offer.version} • build ${offer.build}",20f,true));body.add(text("APK • ${(offer.bytes+1048575)/1048576} MB • verified release metadata",15f));body.add(button("Release information"){SignatureDialog.show(this,"Release information",offer.notes.take(2500),emptyList())},-1,48);if(!updates.busy)body.add(button(if(updates.isReady())"Install update" else "Download update"){if(updates.isReady())updates.install() else updates.download()},-1,50)}
+        if(offer!=null){body.add(text("Available: ${offer.version} • build ${offer.build}",20f,true));body.add(text("${if(offer.test) "Test APK" else "Stable APK"} • ${(offer.bytes+1048575)/1048576} MB • matching signer",15f));body.add(button("Release information"){SignatureDialog.show(this,"Release information",offer.notes.take(2500),emptyList())},-1,48);if(!updates.busy)body.add(button(if(updates.isReady())"Install update" else "Download update"){if(updates.isReady())updates.install() else updates.download()},-1,50)}
         if(!updates.busy){body.add(button("Check for updates"){updates.check()},-1,48);body.add(button("Clear temporary APK"){updates.clean()},-1,48)}
-        body.add(text("Stable signed releases only. Fire OS asks for installation permission and confirmation. No videos are downloaded.",15f));body.add(button("Back"){page="Settings";render()},160,48)
+        body.add(text("Stable releases preferred. Test updates require the same signing certificate. Fire OS asks for installation permission and confirmation. No videos are downloaded.",15f));body.add(button("Back"){page="Settings";render()},160,48)
     }
     override fun onBackPressed(){if(profile==null){super.onBackPressed();return};if(selected!=null){selected=null;render()}else if(page in listOf("Modules","Updates")){page="Settings";render()}else if(page!="Home"){page="Home";render()}else showProfiles()}
 }

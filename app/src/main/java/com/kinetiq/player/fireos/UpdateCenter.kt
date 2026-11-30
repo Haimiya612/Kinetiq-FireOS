@@ -12,7 +12,7 @@ import java.security.MessageDigest
 import java.util.concurrent.Executors
 import okhttp3.Request
 
-/** Public stable releases only; download is explicit and Android performs final installation. */
+/** Stable and test release discovery; only same-signer APKs may be installed. */
 class UpdateCenter(private val activity:Activity,private val changed:()->Unit) {
     private val io=Executors.newSingleThreadExecutor()
     private val directory=File(activity.cacheDir,"kinetiq-updates")
@@ -32,11 +32,29 @@ class UpdateCenter(private val activity:Activity,private val changed:()->Unit) {
     fun automaticCheck(){if(checkedAt==0L||System.currentTimeMillis()-checkedAt>6*60*60*1000L)check()}
     private fun finish(message:String,action:()->Unit={}) {activity.runOnUiThread{if(!closed&&!activity.isDestroyed&&!activity.isFinishing){busy=false;status=message;action();changed()}}}
     fun check(){if(busy||closed)return;busy=true;status="Checking Kinetiq releases…";offer=null;ready=false;changed();io.execute{
-        try {val result=UpdateContract.parse(Network.bytes(UpdateContract.API,512*1024).toString(Charsets.UTF_8));checkedAt=System.currentTimeMillis()
-            when { !UpdateContract.newer(result,version,build)->finish("You are on the latest compatible version.")
-                result.certificate!=cert(installed)->finish("A new release exists, but its signing key differs. Use the same permanent signing key for in-place updates. No data has been changed.")
-                else->finish("Update available • ${result.version} (build ${result.build})"){offer=result} }
-        }catch(e:Exception){finish("No verified stable release available, or GitHub is unreachable. Temporary test builds cannot reliably update in place.")}
+        try {
+            val releases=UpdateContract.parseList(Network.bytes(UpdateContract.API,2*1024*1024).toString(Charsets.UTF_8)).toMutableList()
+            // A stable release may be older than the bounded release list.
+            if(releases.none { !it.test }) {
+                runCatching { UpdateContract.parse(Network.bytes(UpdateContract.LATEST_STABLE,512*1024).toString(Charsets.UTF_8)) }.getOrNull()?.let { releases.add(it) }
+            }
+            val result=UpdateSelection.choose(releases,version,build,cert(installed));checkedAt=System.currentTimeMillis()
+            val available=result.compatible;val newest=result.newest
+            when {
+                available!=null -> finish("${if(available.test) "Test update" else "Update"} available • ${available.version} (build ${available.build}). Signing certificate matches."){offer=available}
+                newest!=null -> finish("Kinetiq ${newest.version} (build ${newest.build}) is published, but its signing certificate differs from this installation. A matching APK is required. Do not uninstall if you need your local profiles.")
+                releases.isEmpty() -> finish("No release with valid Kinetiq APK metadata was found. Check GitHub Releases and the build summary.")
+                else -> finish("No newer verified Kinetiq release found (installed $version / $build).")
+            }
+        }catch(e:Exception){
+            val detail=when {
+                e is java.io.IOException && e.message?.contains("HTTP 403")==true -> "GitHub denied the request or its API quota was reached."
+                e is java.io.IOException && (e.message?.contains("HTTP 429")==true || e.message?.contains("cooldown",ignoreCase=true)==true) -> "GitHub rate limit. Retry later."
+                e is java.io.IOException -> "GitHub connection failed (${e.javaClass.simpleName})."
+                else -> "Release metadata or installed signing identity could not be verified."
+            }
+            finish(detail+" Existing Kinetiq is unchanged.")
+        }
     }}
     fun download(){val item=offer?:return;if(busy||closed)return;busy=true;ready=false;status="Downloading and verifying Kinetiq…";changed();io.execute{
         try {directory.mkdirs();partial.delete();apk.delete();require(directory.usableSpace>item.bytes*2+20*1024*1024)
@@ -47,7 +65,7 @@ class UpdateCenter(private val activity:Activity,private val changed:()->Unit) {
             require(partial.renameTo(apk));val info=pm.getPackageArchiveInfo(apk.absolutePath,PackageManager.GET_SIGNING_CERTIFICATES)?:error("Invalid APK")
             require(info.packageName==activity.packageName&&info.longVersionCode==item.build&&info.versionName==item.version&&cert(info)==item.certificate&&cert(info)==cert(installed)&&info.longVersionCode>build)
             finish("Verified update ready. Select Install update."){ready=true}
-        }catch(e:Exception){partial.delete();apk.delete();finish("Update rejected or download failed. Existing Kinetiq and profiles are unchanged.")}
+        }catch(e:Exception){partial.delete();apk.delete();finish("APK download or integrity/signing verification failed. Check free space and retry. Existing Kinetiq and profiles are unchanged.")}
     }}
     fun isReady()=ready&&apk.isFile
     fun install(){if(!isReady()||busy)return;try{if(!pm.canRequestPackageInstalls()){activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:${activity.packageName}")));status="Allow Kinetiq to install apps, then return and select Install update again.";changed();return}

@@ -33,3 +33,7 @@ Settings → Appearance selects one of the 14 iOS theme palettes for the active 
 
 ### 0.4.0 ASCENSION
 See `docs/ASCENSION_HANDOFF.md` for exact device acceptance. Local isolated JS capability probe, not production module playback. Theme-dependent proportions, RGB Studio, reduced motion, custom Signature transport, subtitle style, opt-in same-episode recovery and local Nexus identity foundation. Existing updater and direct APK workflow unchanged. No cloud sync deployed; no iOS update included.
+
+
+### ASCENSION 0.4.1 — Update Center recovery
+Discover both stable and test GitHub releases (bounded recent list plus stable fallback). Prefer a compatible stable update; allow an explicitly requested test download only when the installed signing certificate matches. Report newer releases with incompatible certificates, connection failures and invalid release metadata distinctly. Never bypass signature, digest, package or version checks. Permanent signing must be configured by the owner; a previously debug-signed APK may need one final clean installation, with loss of unexported local data. Full Android CI and Fire TV acceptance remain pending.
