@@ -2,7 +2,7 @@
 
 Baseline: Kinetiq-iOS-main 12.zip, commit 2953b077dc90adf9ed0acb8748443a74828a501e, 1.2.5 / project build 13. The iOS project remains independent and unchanged. Reference copies and 653-row crosswalk are included; mixed requirements need item-level disposition before declaring parity.
 
-Owner decisions: Fire OS first, Netflix-inspired interface, separate profiles, no manga, no offline media downloads. Maintain original Kinetiq brand and a single Signature player direction. TV navigation replaces iOS's four tabs; no iOS tab rule applies to this branch. Fire OS 7 / API 28 primary; other Fire OS versions and Android TV are not certified. Use Kotlin/native views for first-generation performance; no Google Play Services requirement.
+Owner decisions: Fire OS first, Netflix-inspired interface, separate profiles, no AI, no manga, no offline media downloads. Maintain original Kinetiq brand and a single Signature player direction. TV navigation replaces iOS's four tabs; no iOS tab rule applies to this branch. Fire OS 7 / API 28 primary; other Fire OS versions and Android TV are not certified. Use Kotlin/native views for first-generation performance; no Google Play Services requirement.
 
 | Batch | Scope | State |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Owner decisions: Fire OS first, Netflix-inspired interface, separate profiles, n
 | 01F | Profile avatars, language completeness, PIN/parental features, accessibility, watch history management, per-profile recommendations | Partial profile foundation |
 | 01G | App themes / RGB Studio / legacy themes and Motionverse performance gates | Pending; Netflix-inspired layout is default |
 | 01H | Universal compatibility, health, cooldown and recovery diagnostics, app updates | Partial reactive rate policy |
-| 01I | Explicit consent cross-platform sync, Kinetiq AI cloud assistant, official supported Discord integration where feasible, backup/restore | Pending |
+| 01I | Explicit consent cross-platform sync, official supported Discord integration where feasible, backup/restore | Pending |
 | 01J | Family acceptance, memory and storage budgets, performance measurements, security and stable signed distribution | Pending |
 
 ## Existing module migration contract
@@ -33,3 +33,24 @@ Manga, reader UI/continuity, Manga RPC, offline media downloads, Hyperdrive offl
 - Preserve source identity, profile storage schema, direct catalogue playback and reactive rate gate. No manga or offline video downloads.
 - Next 01B.2: isolate JS execution and port the iOS fetch/timer bridge, bounded resource handling, runtime export invocation, discovery/details/episode/playback response mapping, reviewed trust and actual device certification. Test with authorized fixtures before enabling executable provider modules. No automatic arbitrary script execution in 01B.1.
 - Next subsequent: built-in updater and Identity Reborn icon/banner; maintain direct APK workflow and permanent signing.
+
+## AURORA MEGA 02 — cumulative train, checkpoint 0.3.0
+
+Owner decisions (30 November 2026): preserve iOS Signature header and theme identities, remove all playback demo UI, move the native Update Center forward, no AI on Fire OS (iOS AI remains unchanged), continuous two-way profile sync on both platforms, separate family profiles. The old 01B–01J rows above are historical dependency labels, not separate release promises. All 653 original requirements remain in the ledger. Do not equate palette implementation with full 14-theme layout parity.
+
+| Cumulative train | Target | Current checkpoint |
+|---|---|---|
+| MEGA 02 — Source Nexus × Signature | Secure existing video module execution; discovery; iOS brand and palette parity; own player; updater; Live TV/metadata | Header/logo, per-profile 14 palettes, optional fixed Signature branding, demo removal, stable APK updater implemented in source. Actual module execution, cinematic layouts and metadata remain pending. |
+| MEGA 03 — Universal Continuity | Shared profile sync schema, Workers + D1 service, ongoing authenticated encrypted push/pull, pairing, revocation, conflict handling; both apps | Design pending deployment and client implementation. No cloud requests or accounts in 0.3.0. |
+| MEGA 04 — Ascension | 14 fully distinct streaming-inspired layouts, legacy themes, RGB Studio, Motionverse TV constraints, Identity Reborn, accessibility, companion | Pending. |
+| MEGA 05 — Final | Full requirement reconciliation, device matrix, security/performance, release acceptance | Pending. |
+
+### Early Update Center
+
+Stable public GitHub release metadata is read using the existing V3 workflow's release body and single Kinetiq.apk asset; no workflow modification or extra asset. Version and build must increase, package ID must match, release notes and asset digest/size must agree, and SHA-256, APK archive version and installed signer are checked before opening the OS installer. No automatic installation or uninstall. Explicit user download; bounded private cache; automatic metadata checks at startup/foreground with six-hour success TTL. If the current APK is a temporary debug build with a different certificate, the updater refuses installation. Configure the four existing AURORA signing secrets for permanent family use. Fire OS permission and confirmation are unavoidable system prompts.
+
+### Scope
+
+AI, manga and offline media downloads are excluded from Fire OS. Temporary update APK caching is not a media download feature. One Signature player regardless of theme. Original logo reused from supplied iOS source; future icon replacement is a distinct Identity Reborn task.
+
+The checkpoint also ports iOS search/episode response decoding contracts as a bounded standalone decoder with fixtures. Executable sandbox, bridge and live module wiring remain open.

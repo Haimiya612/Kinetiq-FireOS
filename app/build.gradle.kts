@@ -7,7 +7,7 @@ android {
         minSdk = 28
         targetSdk = 35
         versionCode = (System.getenv("KINETIQ_BUILD_NUMBER") ?: "1").toInt()
-        versionName = "0.2.0"
+        versionName = "0.3.0"
     }
     val keyFile = System.getenv("KINETIQ_KEYSTORE_PATH")
     if (!keyFile.isNullOrBlank()) {
@@ -24,6 +24,7 @@ android {
 }
 dependencies {
     val media = "1.5.1"
+    implementation("androidx.core:core:1.13.1")
     implementation("androidx.media3:media3-exoplayer:$media")
     implementation("androidx.media3:media3-exoplayer-hls:$media")
     implementation("androidx.media3:media3-exoplayer-dash:$media")

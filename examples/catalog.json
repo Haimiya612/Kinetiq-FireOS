@@ -3,12 +3,17 @@
   "contentType": "video",
   "items": [
     {
-      "id": "bbb-demo",
-      "title": "Big Buck Bunny",
+      "id": "owned-video-example",
+      "title": "Example catalogue entry (replace before use)",
       "kind": "movie",
-      "description": "Open movie by Blender Foundation. Demo for testing Kinetiq streaming.",
-      "poster": "https://storage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg",
-      "streams": [{"label": "MP4 demo", "type": "mp4", "url": "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"}]
+      "description": "Use a direct HTTPS stream that you own or have permission to access.",
+      "streams": [
+        {
+          "label": "Authorized MP4",
+          "type": "mp4",
+          "url": "https://example.org/replace-with-your-media.mp4"
+        }
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Kinetiq-FireOS · AURORA 01B.1
 
-Kotlin-native Fire TV source candidate. Version 0.2.0; package `com.kinetiq.player.fireos`. Primary target: Fire TV Stick 3rd Gen (AFTSSS), Fire OS 7, API 28, 32-bit device. Netflix-inspired, original Kinetiq branding, no Manga or offline video downloads.
+Kotlin-native Fire TV source candidate. Version 0.3.0; package `com.kinetiq.player.fireos`. Primary target: Fire TV Stick 3rd Gen (AFTSSS), Fire OS 7, API 28, 32-bit device. Netflix-inspired, original Kinetiq branding, no AI, Manga or offline video downloads.
 
 ## Update from GitHub
 
@@ -8,7 +8,7 @@ Kotlin-native Fire TV source candidate. Version 0.2.0; package `com.kinetiq.play
 2. The workflow imports, tests, lints, builds and verifies the APK using Java 17, Android SDK 35, Gradle 8.9 and Android Gradle Plugin 8.7.3. No local wrapper is included; for local development use Gradle 8.9 / JDK 17 / SDK 35 and `gradle :app:assembleDebug`.
 3. Open the successful run's summary for the direct APK link, or use the matching GitHub Release. Use Downloader on Fire TV. Stable URL: `https://github.com/Haimiya612/Kinetiq-FireOS/releases/latest/download/Kinetiq.apk` only after a stable signed release exists. Test builds have distinct release links.
 4. Install with the same signing identity as your previous build. If you have a temporary debug build, a differently signed APK may require uninstalling the old app and losing local profile data. Set persistent signing before relying on profile data.
-5. Create/select a profile and open Settings → Kinetiq Modules. The default repository is fetched automatically. For actual playback, use a direct video catalogue you own or have permission to access, e.g. the example schema or demo. Legacy module execution remains pending.
+5. Create/select a profile and open Settings → Kinetiq Modules. The default repository is fetched automatically. For actual playback, use a direct video catalogue you own or have permission to access, using the example schema (replace the illustrative URL). Legacy module execution remains pending.
 
 ## Persistent signing (recommended)
 
@@ -16,13 +16,17 @@ Create and securely back up a dedicated key locally: `keytool -genkeypair -v -ke
 
 ## Catalogue schema (AURORA JSON v1)
 
-HTTPS only. Root `contractVersion: 1`, `contentType: video`, `items: [...]`. Each title needs stable `id`, `title`, optional `kind` (`movie`, `series`, `anime`, `live`), `description`, `poster`. Either `streams` (single title) or `episodes` with stable `id`, `title`, `streams`. Each stream needs direct authorized HTTPS `url`, optional `label`, `type` (`mp4`, `hls`, `dash` or declared MIME), optional `subtitles` (`url`, `language`, `format`). Relative paths resolve against catalogue URL. No script execution, embed, DRM circumvention, arbitrary request headers or provider cookies in this adapter. No local HTTP servers in this adapter; use HTTPS. Bounded response sizes and artwork cache; content is not downloaded for offline use. The example uses an open movie; demo availability requires network.
+HTTPS only. Root `contractVersion: 1`, `contentType: video`, `items: [...]`. Each title needs stable `id`, `title`, optional `kind` (`movie`, `series`, `anime`, `live`), `description`, `poster`. Either `streams` (single title) or `episodes` with stable `id`, `title`, `streams`. Each stream needs direct authorized HTTPS `url`, optional `label`, `type` (`mp4`, `hls`, `dash` or declared MIME), optional `subtitles` (`url`, `language`, `format`). Relative paths resolve against catalogue URL. No script execution, embed, DRM circumvention, arbitrary request headers or provider cookies in this adapter. No local HTTP servers in this adapter; use HTTPS. Bounded response sizes and artwork cache; content is not downloaded for offline use. The example is a schema template, not a playable catalogue.
 
 ## Status / limitations
 
-The source is not an APK and has not been built with the Android SDK here. Portable policy smoke tests ran; full compile, lint, playback, focus, subtitle support and Fire TV acceptance remain open. No executable legacy module runtime, actual Netflix content/service, metadata APIs, EPG, AI, cloud sync, advanced themes or universal automatic source switching yet. Navigation and profile-language support are initial; some labels remain English. Local profiles are convenience partitions, not security boundaries. Resolution is a track-selection preference, not transcoding. Kinetiq-owned dialogs now replace AlertDialogs; Media3 transport controls and OS keyboard/install prompts remain. Full visual parity remains pending. Build/test before relying on it. See docs/ROADMAP.md, docs/FIREOS_REQUIREMENTS.csv and docs/DEVICE_ACCEPTANCE.md.
+The source is not an APK and has not been built with the Android SDK here. Portable policy smoke tests ran; full compile, lint, playback, focus, subtitle support and Fire TV acceptance remain open. No executable legacy module runtime, actual Netflix content/service, metadata APIs, EPG, AI, cloud sync, fully redesigned theme layouts or universal automatic source switching yet. Navigation and profile-language support are initial; some labels remain English. Local profiles are convenience partitions, not security boundaries. Resolution is a track-selection preference, not transcoding. Kinetiq-owned dialogs now replace AlertDialogs; Media3 transport controls and OS keyboard/install prompts remain. Full visual parity remains pending. Build/test before relying on it. See docs/ROADMAP.md, docs/FIREOS_REQUIREMENTS.csv and docs/DEVICE_ACCEPTANCE.md.
 
 ### 0.2.0 migration update
 The default Kinetiq Modules repository is automatically loaded from `https://raw.githubusercontent.com/Haimiya612/Kinetiq-Modules/main/repository.json`. Open **Settings → Kinetiq Modules** or the empty Home screen's Modules button. Refresh/filter and review a specific package; the app validates SHA-256 and the local V3 manifest against the index, and keeps a bounded private package cache. This is a package-review foundation, not a JavaScript playback engine. Existing direct JSON catalogues still work independently.
 
 Upload the complete `Kinetiq-FireOS-update.zip` to the root of your existing repository. Keep the separately installed `.github/workflows/aurora-import-build.yml` V3 workflow; it imports, builds and distributes the direct APK. Do not reinstall an existing test build over a differently signed APK without considering loss of app data. See `docs/ROADMAP.md` for the pending runtime work.
+
+## 0.3.0 / MEGA 02 checkpoint
+
+Settings → Appearance selects one of the 14 iOS theme palettes for the active profile. Keep Signature branding across themes preserves the original cyan wordmark. These are palette-level implementations, not the complete unique layouts. The demo has been removed. Settings → Update Center checks the public stable GitHub release, downloads the APK privately and verifies version, digest, package identity and signer before opening the Fire OS installer. Use the existing V3 workflow and the same four persistent AURORA signing secrets. Test prereleases are intentionally not installed by the updater. No AI, manga or offline video downloads. See `docs/MEGA_02_CHECKPOINT.md`.

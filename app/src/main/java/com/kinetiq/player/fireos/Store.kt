@@ -25,6 +25,10 @@ class Store(context: Context) {
     fun toggleFavorite(p: String,k: String) { val f=favorites(p).toMutableSet(); if(!f.add(k)) f.remove(k); prefs.edit().putStringSet(pk(p,"favorites"),f).apply() }
     fun progress(p: String,k: String): Progress? = runCatching { JSONObject(prefs.getString(pk(p,"progress:${sha(k)}"),null) ?: return null).let { Progress(it.getLong("position"),it.getLong("duration"),it.getBoolean("completed"),it.getLong("updated")) } }.getOrNull()
     fun writeProgress(p: String,k: String,pos: Long,dur: Long,completed: Boolean) { if(pos<0 || dur<=0) return; prefs.edit().putString(pk(p,"progress:${sha(k)}"),JSONObject().put("position",pos.coerceAtMost(dur)).put("duration",dur).put("completed",completed).put("updated",System.currentTimeMillis()).toString()).apply() }
+    fun theme(p:String)=prefs.getString(pk(p,"theme"),"signature")?:"signature"
+    fun setTheme(p:String,id:String){prefs.edit().putString(pk(p,"theme"),id).apply()}
+    fun keepSignature(p:String)=prefs.getBoolean(pk(p,"signatureBrand"),false)
+    fun toggleSignature(p:String){prefs.edit().putBoolean(pk(p,"signatureBrand"),!keepSignature(p)).apply()}
     fun autoplay(p: String) = prefs.getBoolean(pk(p,"autoplay"),true)
     fun toggleAutoplay(p: String) { prefs.edit().putBoolean(pk(p,"autoplay"),!autoplay(p)).apply() }
     fun quality(p: String) = prefs.getInt(pk(p,"quality"),1080)

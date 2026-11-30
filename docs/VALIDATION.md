@@ -9,3 +9,10 @@
 - Matched five original local Kotlin blob hashes to GitHub source. Original iOS archive and module contract inspected.
 - Kotlin PSI parsed all 14 Kotlin/Kotlin Gradle files: zero syntax errors. Existing portable Kotlin policy smoke runner: 15 assertions passed. New JUnit module contract fixtures included, not executed locally (Android/Gradle and org.json dependency unavailable).
 - New Android compile and physical device validation remain pending. No remote commit or publication made.
+
+## 0.3.0 / MEGA 02 checkpoint
+- Live GitHub 0.2.0 build.gradle.kts and MainActivity.kt blob hashes match the input source ZIP exactly.
+- Kotlin PSI parsed all 20 Kotlin/Gradle source files with zero syntax errors. Existing portable policy smoke: 15 assertions passed.
+- Added JVM regression tests for stable release metadata, downgrade and malformed release rejection and iOS result decoder. These are CI tests, not locally executed.
+- XML and JSON parsed; original 653 requirements retained. ZIP integrity and unchanged workflow confirmed.
+- No Android SDK/Gradle available locally. No new APK build, installer acceptance, runtime/source certification or cloud sync claim. No repository write.

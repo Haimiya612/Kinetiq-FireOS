@@ -21,18 +21,19 @@ object SignatureDialog {
     fun show(activity:Activity,title:String,message:String="",choices:List<Choice>,cancel:String="Close",content:View?=null):Dialog{
         fun dp(n:Int)=(n*activity.resources.displayMetrics.density+0.5f).toInt()
         fun shape(color:Int,stroke:Int=0)=GradientDrawable().apply{setColor(color);cornerRadius=dp(10).toFloat();if(stroke!=0)setStroke(dp(2),stroke)}
+        val theme=if(activity is PlaybackActivity)Themes.signature else Themes.current
         val previous=activity.currentFocus
         val dialog=Dialog(activity);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        val body=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(24),dp(20),dp(24),dp(20));background=shape(0xff17181e.toInt())}
+        val body=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(24),dp(20),dp(24),dp(20));background=shape(theme.backdrop)}
         fun text(s:String,size:Float,color:Int=Color.WHITE)=TextView(activity).apply{text=s;textSize=size;setTextColor(color);setPadding(0,dp(4),0,dp(8))}
-        body.addView(text("KINETIQ",13f,0xfff04a56.toInt()).apply{setTypeface(null,Typeface.BOLD)})
+        body.addView(text("KINETIQ",13f,theme.accent).apply{setTypeface(null,Typeface.BOLD)})
         body.addView(text(title,25f).apply{setTypeface(null,Typeface.BOLD)})
         if(message.isNotBlank())body.addView(text(message,16f,0xffc7c8ce.toInt()))
         if(content!=null)body.addView(content)
         val list=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL}
         fun row(label:String,selected:Boolean,run:()->Unit):TextView=TextView(activity).apply{
             text=if(selected)"✓  $label" else label;textSize=16f;gravity=Gravity.CENTER_VERTICAL;setTextColor(Color.WHITE);setPadding(dp(14),dp(8),dp(14),dp(8));minHeight=dp(46);isFocusable=true;isClickable=true
-            background=StateListDrawable().apply{addState(intArrayOf(android.R.attr.state_focused),shape(0xff5b2833.toInt(),Color.WHITE));addState(intArrayOf(),shape(if(selected)0xff462830.toInt() else 0xff2a2b32.toInt()))};setOnClickListener{run()}
+            background=StateListDrawable().apply{addState(intArrayOf(android.R.attr.state_focused),shape(theme.focus,Color.WHITE));addState(intArrayOf(),shape(if(selected)theme.focus else theme.panel))};setOnClickListener{run()}
         }
         var initial:View?=null
         var selectedFound=false

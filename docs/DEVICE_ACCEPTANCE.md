@@ -8,3 +8,9 @@ Record exact commit, APK SHA-256, versionCode and Fire OS version. Test on Fire 
 - Confirm no Manga, offline download button or hidden background offline jobs. Verify no source script executes. Record PASS/FAIL per case, not blanket compatibility.
 
 For 0.2.0 add the default repository, package review and custom dialog cases from `AURORA_01B1_HANDOFF.md`.
+
+## 0.3.0 additions
+- Check Signature logo/header, original cyan, all 14 palette options and independent profile selection; fixed-brand toggle.
+- Confirm demo playtest removed from Home and Settings.
+- Settings → Update Center: installed version/build, check for updates, offline and no stable release states.
+- Using a persistent key, publish a newer version; verify direct download, permission and confirmation, retained profiles, favorites and progress, cache cleanup. Reject wrong certificate; cancel installer without deleting app data.

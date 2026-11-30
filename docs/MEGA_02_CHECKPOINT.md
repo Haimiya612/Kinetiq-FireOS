@@ -1,0 +1,10 @@
+# Kinetiq 0.3.0 — MEGA 02 checkpoint
+
+Baseline: 0.2.0 AURORA 01B.1 supplied source update; original iOS 1.2.5 build 13 archive. No iOS source change in this delivery. Existing profile IDs, watch progress, favorites, catalogue and module review paths remain untouched. Existing V3 APK release workflow remains external and unchanged.
+
+- Header uses the original iOS KinetiqLogo image (downsampled to 256 px for TV), tracked KINETIQ wordmark and YOUR MEDIA UNIVERSE subtitle. All 14 source theme IDs, accents, highlights and backgrounds ported; settings store appearance per profile. Original Signature is default; optional fixed branding switch. Player dialogs remain Signature, not theme-dependent. The old launcher icon/banner is unchanged.
+- Both demo entry points and demo function removed. No invented playback source added. Default Kinetiq Modules and review support retained. Added a bounded iOS-compatible discovery/episode response decoder (nested wrapper/GraphQL edges, source references, artwork and audio-availability metadata); not connected to executable modules yet. Executable runtime not delivered; no source is newly certified.
+- Update Center checks stable release metadata; verified APK cache and Fire OS installer via FileProvider. Signature mismatch blocks updates, no uninstall flow. Temporary debug build migration may require a one-time clean install after permanent signing; back up history first (this checkpoint has no cross-platform backup yet).
+- Nexus continuous sync remains a future joint iOS + Fire OS train. No cloud deployment, AI, manga or offline media downloads.
+
+Acceptance: install a persistently signed APK; select existing profiles; verify logo/cyan default, change palettes separately and fixed branding; confirm no demo button; check update center current version/build; publish a newer stable build signed by same key and verify download, installer permission, confirm installation and check favorites/history preserved. Also test mismatch, missing stable release, canceled installation, cache removal and offline recovery. GitHub CI must compile and run new JVM tests; local environment has no Android SDK.

@@ -1,0 +1,38 @@
+package com.kinetiq.player.fireos
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.json.JSONTokener
+import java.net.URI
+
+/** Port of iOS ModuleRuntimeDecoder's bounded discovery/episode DTO contracts.
+ * These are not playable catalogues; only a reviewed runtime can resolve them. */
+object ModuleResultDecoder {
+    data class Media(val id:String,val title:String,val href:String,val artwork:String,val synopsis:String)
+    data class Chapter(val id:String,val number:String,val href:String,val title:String,val artwork:String,val synopsis:String,val sub:Boolean,val dub:Boolean)
+    private val wrappers=listOf("results","items","episodes","data","anime","list","entries","records","result","payload","response","searchResults","search_results","titles","media","content","nodes","edges","episodeList","episode_list")
+    private fun items(value:Any?,depth:Int=0):List<JSONObject>{
+        if(depth>6)return emptyList()
+        return when(value){
+            is String->if(value.length<=524288&&value.trimStart().firstOrNull() in listOf('[','{')) runCatching{items(JSONTokener(value).nextValue(),depth+1)}.getOrDefault(emptyList()) else emptyList()
+            is JSONArray->value.objects(5000).map{if(!it.has("title")&&!it.has("name"))it.optJSONObject("node")?:it else it}
+            is JSONObject->wrappers.firstNotNullOfOrNull{k->items(value.opt(k),depth+1).takeIf{it.isNotEmpty()}}?:emptyList()
+            else->emptyList()
+        }
+    }
+    private fun url(base:String,s:String):String=if(s.isBlank())"" else runCatching{Policy.https(URI(base).resolve(s).toString())?:""}.getOrDefault("")
+    fun search(raw:Any?,base:String,max:Int):List<Media> = items(raw).mapNotNull{j->
+        val name=j.first("title","name","label","animeTitle","anime_title","seriesTitle","series_title","displayTitle")
+        val href=j.first("href","url","link","detailUrl","detailURL","detail_url","animeUrl","anime_url","permalink")
+        if(name.isBlank()||href.isBlank()||href.length>8192)return@mapNotNull null
+        val id=j.first("id","animeId","anime_id","seriesId","series_id","mediaId").ifBlank{href}
+        Media(id,name.take(240),href,url(base,j.first("image","poster","thumbnail","cover","imageUrl","image_url","posterUrl","poster_url","coverUrl","cover_url")),j.first("description","synopsis","summary","overview").take(3500))
+    }.distinctBy{it.id}.take(max.coerceIn(1,100))
+    fun episodes(raw:Any?,base:String):List<Chapter> = items(raw).mapIndexedNotNull{i,j->
+        val href=j.first("href","url","link","episodeUrl","episodeURL","watchUrl","watchURL","episodeLink","episode_url","watch_url","episode_link","permalink","src","episodeId","episode_id","id")
+        if(href.isBlank()||href.length>8192)return@mapIndexedNotNull null
+        val title=j.first("episodeTitle","episode_title","episodeName","episode_name","name","title","englishTitle","english_title")
+        val number=j.first("number","episode","episodeNumber","episode_number","episodeIndex","episode_index","ep").ifBlank{Regex("(?i)^(?:episode|ep\\.?)[ ]*([0-9]+(?:\\.[0-9]+)?)").find(title)?.groupValues?.get(1)?:"${i+1}"}
+        Chapter(j.first("id","episodeId","episode_id","slug","key").ifBlank{href},number,href,title.ifBlank{"Episode $number"}.take(240),url(base,j.first("episodeThumbnail","episode_thumbnail","episodeImage","episode_image","thumbnail","thumbnailUrl","thumbnailURL","thumbnail_url","thumb","still","stillUrl","still_path","image","imageUrl","imageURL","poster","cover")),j.first("synopsis","description","summary","overview").take(600),j.optBoolean("subAvailable",true),j.optBoolean("dubAvailable",false))
+    }.distinctBy{it.id}.take(500)
+}
