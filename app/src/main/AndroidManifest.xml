@@ -10,6 +10,7 @@
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.updates" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" /></provider>
         <receiver android:name=".UpdateInstallReceiver" android:exported="false" />
         <service android:name=".RuntimeService" android:exported="false" android:isolatedProcess="true" />
+        <service android:name=".RuntimeSearchService" android:process=":search_runtime" android:exported="false" android:isolatedProcess="true" />
         <activity android:name=".PlaybackActivity" android:exported="false" android:screenOrientation="landscape" />
     </application>
 </manifest>

@@ -1,0 +1,37 @@
+# AURORA ASCENSION IV — HORIZON 0.7.0
+
+Cumulative snapshot based on published QUANTUM 0.6.0 (build 101101). Existing workflow, application ID, SDK 28 minimum, target 35, compile 36, QuickJS-KT 1.0.11, signing secrets, release metadata and profile keys remain unchanged. The owner's Fire OS 7 / 1 GB device is the primary target. No AI, manga or offline media download feature. No Synthetiq executable, assets, decompiled source or native library are bundled.
+
+## Why this checkpoint exists
+
+Device playback is not certified. Earlier code rejected many legal stream response shapes, limited script transfer to 256 KiB and network response bodies to 256 KiB, and passed only a single resolved episode to the player. The supplied Synthetiq TV APK demonstrates a QuickJS + Media3 + Compose TV architecture; its trailer demonstrates dense TV libraries, grouped search, episode artwork and one-press Sub/Dub. The uploaded iOS 1.2.5 build 13 source provides the actual reference for the handler and response contracts. HORIZON independently implements the following subset without claiming equivalence to the proprietary TV app.
+
+## Included source changes
+
+- `RuntimePayload`: API 27+ read-only SharedMemory for large UTF-8 scripts, broker results and handler output. Small payloads remain in Binder; 4 MiB script, 512 KiB result, 3 MiB encoded response limits. Body cap 1 MiB or lower manifest hint. Native memory limit remains 24 MiB per invocation. Public HTTPS only, private/link-local/CGNAT addresses excluded, no bypass of denial or DRM. Native per-handler execution bounds and stream-resolution budget (55 s total, 15 s per HTTP request), cancellation of the active request. Two separate isolated service processes permit two concurrent search lanes on API 28. No unbounded global concurrency.
+- Browser primitives: minimal URL, URLSearchParams, Headers, TextEncoder/TextDecoder (UTF-8), CommonJS export compatibility, existing fetch/timers/Base64. No DOM, WebView, browser challenge execution, arbitrary imports, pagev2, or guessed sendMessage interface. Diagnostic categories avoid returning raw error text, token URLs or credentials.
+- Stream decoder: explicit media URL aliases, nested mirrors/quality maps, alternating label/URL lists, inherited declared formats and safe default/request headers, root and branch subtitles, extensionless explicitly returned HTTPS streams. Deduplication includes header context. Opaque identifiers remain handler arguments, never fabricated URLs. Explicit embed, DRM, unsupported credential headers and unsafe destinations are rejected. Media3 may still reject an extensionless or unsupported codec stream.
+- Search: two bounded lanes, progressive provider rows and per-source reports. Stable focus tags/scroll restoration, no simultaneous search of all 42 sources. Search allows explicit opaque title IDs, not fabricated playback links. Source identities preserved. Episode extraction can fall back from href to ID when the first response is empty. Stream extraction tries distinct href/ID and one explicit refresh for empty results; no retries on access denial/rate limit. Failures report the stage and sanitized diagnostic.
+- TV presentation: bounded twenty-episode pages with artwork, synopsis, progress, one-press Sub/Dub, poster-based module library, Live TV channel artwork and per-profile favorites. Automatic AniList exact-title enrichment is optional (on by default; sends title to AniList). TMDB optional user-owned read token encrypted by Android Keystore, explicit season confirmation, unique exact title match, only fills missing episode fields. No shared or bundled TMDB token.
+- Module next/previous and autoplay: resolve the following episode only when requested, through the same module and language. Activity handoff returns to the title for resolution before launching Signature Player again; not a seamless fullscreen transition. Binge Guard counts carry between launches; profile, progress and incognito policy remain. Existing same-episode server switching/Undo retained. Cross-provider automatic switching is still pending.
+- Live catalogue: modern opaque channel IDs, legacy search fallback only when liveHome is missing, alternate extractLiveEvent only when extractStreamUrl is missing. No invented EPG or sports schedules. Favorites use source-specific identity.
+- Diagnostics: Settings → Isolated runtime diagnostics, HTTPS broker diagnostic (owner repository index, not external provider), Direct playback diagnostic (public MP4/HLS developer samples). Direct samples do not enter watch history. Automatic app update flow unchanged; module index checked hourly while app is foreground and idle. Changed module digest still requires explicit approval.
+
+## Verification
+
+Local: original requirement ledger byte-identical (653 rows); JavaScript bootstrap Node fixtures 11 + 10 assertions; 15 decoder checks compiled from production Kotlin decoder using temporary JSON/DTO test stand-ins (not Android/org.json certification); 15 policy, 9 update-selection, 10 Nexus/metadata assertions. Kotlin PSI syntax parse, XML/ZIP checks. New `HorizonTest` adds eight CI tests, including actual QuickJS JNI browser utilities and decoder contracts. Full Android compiler, lint, Android shared-memory IPC, device runtime, actual module playback, sample URL availability and OTA installation not verified locally. Neither Synthetiq's APK nor provider streams were executed or tested here.
+
+## Outstanding and not dropped
+
+Complete Compose TV migration/virtualized grids, seamless in-player episode transition, broad certified provider compatibility (including browser-only or credentialed authorized sources), persistent per-module cookies where permitted, cross-source identity-safe recovery/Undo, full Live EPG and sports event support, complete discovery and infinite scroll, Nexus Cloudflare backend and iOS adapter, Motionverse/theme-layout parity, Identity Reborn icon/startup, APK/RAM optimization, hardware validation. These are carried forward; do not mark the 653-row iOS ledger complete. No new workflow or signing key is needed.
+
+## Device acceptance order
+
+1. On installed 0.6.0 use Update Center to install 0.7.0, keep same signing identity; confirm installed version/build and profile preservation.
+2. Settings → Isolated runtime diagnostics. Then HTTPS broker diagnostic. Then public MP4 and HLS direct playback diagnostics. If either fails report exact message and stage before testing providers.
+3. Approve an exact trusted module package if not already approved. Search that one source first; report module ID, version, result count or Source diagnostics. Search all approved after single-source pass.
+4. Open title, load episodes, press Sub/Play or Dub. Report stream extraction diagnostic or actual player error name. If playback starts, check audio, subs, seek, resume, next/previous and Binge Guard. Test authorized Live TV separately. Do not equate APK build success with watching success.
+5. Test TMDB only if own read token is available; confirm season. Review local profiles, history, theme and RGB Studio after update.
+
+## CI hotfix — named mirror ordering
+Named JSON-object mirror/quality keys are sorted deterministically; arrays retain provider order. This resolves the reproduced ordering discrepancy between unordered JVM JSON objects and the earlier ordered test stand-in. The original inherited MIME/header/subtitle test is retained and strengthened. Full CI is still the release gate.

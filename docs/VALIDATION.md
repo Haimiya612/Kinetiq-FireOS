@@ -31,3 +31,11 @@
 - Source based on 0.5.1 delivery ZIP; GitHub confirmed stable 0.5.1 and matching 0.5.0 signer. Compared original workflow SHA to current repository: a5f6488f1d63ced817745c5797addb17e4135340. New workflow is a separate file preserving signing and release metadata.
 - Kotlin PSI syntax parse: 39 .kt/.kts files, zero syntax errors. Node mock of the exact embedded JS adapter: 11 assertions passed (not QuickJS/JNI). Kotlin portable policy: 15 assertions passed; update selection: 9 assertions passed. New JUnit fixtures included for CI, not executed locally.
 - Android Gradle, SDK and QuickJS artifacts unavailable locally; no Android typecheck, lint, APK build, JNI or live source playback certified. ZIP/YAML/XML integrity checked separately. No remote write.
+
+## HORIZON local validation
+
+- 21 Node bridge assertions (11 prior + 10 new), 15 decoder assertions (production decoder with local JSON/DTO stand-ins), 15 rate-policy assertions, 9 update-selection assertions and 10 Nexus/metadata assertions: 70 local checks. Tests are not equivalent to Android integration tests. `HorizonTest` adds eight JUnit cases for CI. Full APK/Android lint, JNI runtime and physical device playback/OTA still require verification. No source was certified playable during this delivery.
+
+## HORIZON 0.7.0 CI hotfix
+- Reported build 101201: Android debug Kotlin compilation and unit test compilation completed; 45 of 46 tests passed. `HorizonTest.nestedTypedStreamsAndRootCaptions` failed with a ComparisonFailure. The supplied log omits the expected/actual values. Reproduced the ordering hazard: Java HashMap iterates Mirror B before Mirror A, whereas the previous local fixture used LinkedHashMap. `ModuleMedia` now orders named object-map entries deterministically while preserving explicit array priority. The original MIME assertions remain, strengthened with mirror names and both branches' inherited headers/captions. Added an order regression covering nested maps, fallback maps and arrays.
+- Production Kotlin decoder with unordered-map JSON/DTO test doubles: 21 portable checks passed. Actual org.json and Android Gradle/JNI dependencies are unavailable locally; the corrected CI run and lint remain pending. Version 0.7.0 retained because the reported candidate failed prior to publication. No workflow, signing, SDK, permission or player changes.

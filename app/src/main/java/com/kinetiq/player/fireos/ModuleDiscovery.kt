@@ -8,7 +8,7 @@ import org.json.JSONTokener
 object ModuleDiscovery {
     data class Shelf(val id:String,val title:String,val feedId:String?,val cards:List<ModuleResultDecoder.Media>)
     data class Feed(val cards:List<ModuleResultDecoder.Media>,val page:Int,val more:Boolean)
-    data class Channel(val id:String,val title:String,val category:String,val language:String,val artwork:String)
+    data class Channel(val id:String,val title:String,val category:String,val language:String,val artwork:String,val reference:String=id)
     private fun cards(rows:JSONArray,base:String,limit:Int):List<ModuleResultDecoder.Media>{
         val normalized=JSONArray()
         rows.objects(limit*3).forEach{item->
@@ -33,13 +33,13 @@ object ModuleDiscovery {
         val items=cards(rows,base,60.coerceAtMost(100));val page=(obj?.optInt("page",requested)?:requested).coerceIn(1,1000)
         return Feed(items,page,obj?.optBoolean("hasMore")==true&&items.isNotEmpty()&&page<1000)
     }
-    fun channels(raw:String,base:String):List<Channel>{
+    fun channels(raw:String,base:String,legacySearch:Boolean=false):List<Channel>{
         val root=JSONTokener(raw).nextValue();val rows=when(root){is JSONArray->root;is JSONObject->root.array("items");else->JSONArray()}
         return rows.objects(500).mapNotNull{j->
             if(j.first("kind").ifBlank{"channel"}.lowercase()!="channel")return@mapNotNull null
             val id=j.first("id","channelId","channelID");val title=j.first("title","name","label")
             if(id.isBlank()||id.length>512||title.isBlank()||title.length>350||id.any{it.isISOControl()}||title.any{it.isISOControl()})return@mapNotNull null
-            Channel(id,title,j.first("category").ifBlank{"Channels"}.take(80),j.first("language").take(80),ModuleBridge.publicUrl(base,j.first("imageUrl","imageURL","posterUrl","poster","image","logo")).orEmpty())
+            Channel(id,title,j.first("category").ifBlank{"Channels"}.take(80),j.first("language").take(80),ModuleBridge.publicUrl(base,j.first("imageUrl","imageURL","posterUrl","poster","image","logo")).orEmpty(),if(legacySearch)j.first("href","url","link").takeIf{it.length<=2048&&it.none{c->c.isISOControl()}}?.ifBlank{id}?:id else id)
         }.distinctBy{it.id}
     }
 }

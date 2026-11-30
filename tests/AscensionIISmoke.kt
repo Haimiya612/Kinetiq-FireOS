@@ -13,7 +13,7 @@ fun main(){
     val syntax=runCatching{RuntimeCore.execute("function searchResults( {","searchResults","x")}.exceptionOrNull()!!
     check(RuntimeCore.diagnostic(syntax)=="QuickJS syntax, runtime or response error")
     val reject=runCatching{RuntimeCore.executeNetwork("function searchResults(q){return fetch(q)}","searchResults","[\"test\"]"){_,_,_,_,_->"{\"error\":\"Denied\"}"}}.exceptionOrNull()!!
-    check(RuntimeCore.diagnostic(reject)=="JavaScript handler threw or rejected")
+    check(RuntimeCore.diagnostic(reject).startsWith("JavaScript handler failed:"))
     val has=RuntimeCore.executeNetwork("function searchResults(q){return fetch(q).then(function(r){return r.headers.has('CONTENT-TYPE');});}","searchResults","[\"x\"]"){_,_,_,_,_->reply}
     check(has=="true")
     println("ASCENSION II.1: 9 bridge assertions passed")

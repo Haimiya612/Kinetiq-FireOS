@@ -37,3 +37,7 @@ See `docs/ASCENSION_HANDOFF.md` for exact device acceptance. Local isolated JS c
 
 ### ASCENSION 0.4.1 — Update Center recovery
 Discover both stable and test GitHub releases (bounded recent list plus stable fallback). Prefer a compatible stable update; allow an explicitly requested test download only when the installed signing certificate matches. Report newer releases with incompatible certificates, connection failures and invalid release metadata distinctly. Never bypass signature, digest, package or version checks. Permanent signing must be configured by the owner; a previously debug-signed APK may need one final clean installation, with loss of unexported local data. Full Android CI and Fire TV acceptance remain pending.
+
+### HORIZON 0.7.0 — playback-first
+
+Read `docs/HORIZON_HANDOFF.md`. Cumulative source update for existing QUANTUM workflow; no YML replacement or signing secret change. The first device gates are Settings → Isolated runtime diagnostics, HTTPS broker diagnostic, Direct playback diagnostic, then approved single-module search and episode playback. Only actual Fire TV results establish streaming support. Optional TMDB uses your own read token stored with Android Keystore; it never enters modules or Nexus data. This product uses the TMDB API but is not endorsed or certified by TMDB.

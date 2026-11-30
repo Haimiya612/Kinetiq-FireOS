@@ -23,7 +23,7 @@ object ModuleResultDecoder {
     private fun url(base:String,s:String):String=if(s.isBlank())"" else runCatching{Policy.https(URI(base).resolve(s).toString())?:""}.getOrDefault("")
     fun search(raw:Any?,base:String,max:Int):List<Media> = items(raw).mapNotNull{j->
         val name=j.first("title","name","label","animeTitle","anime_title","seriesTitle","series_title","displayTitle")
-        val href=j.first("href","url","link","detailUrl","detailURL","detail_url","animeUrl","anime_url","permalink")
+        val href=j.first("href","url","link","detailUrl","detailURL","detail_url","animeUrl","anime_url","permalink","id","animeId","seriesId")
         if(name.isBlank()||href.isBlank()||href.length>8192)return@mapNotNull null
         val id=j.first("id","animeId","anime_id","seriesId","series_id","mediaId").ifBlank{href}
         Media(id,name.take(240),href,url(base,j.first("image","poster","thumbnail","cover","imageUrl","image_url","posterUrl","poster_url","coverUrl","cover_url")),j.first("description","synopsis","summary","overview").take(3500))

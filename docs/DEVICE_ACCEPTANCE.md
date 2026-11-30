@@ -22,3 +22,11 @@ For 0.2.0 add the default repository, package review and custom dialog cases fro
 - Exact AniList match for an anime with known unique title; ambiguous seasons must fall back. No streaming identity change.
 - Separate seek intervals, language preferences, Binge Guard on direct multi-episode catalogues, audio/subtitles and remote controls. Run memory stress tests on 1 GB Fire TV.
 - Nexus reducer tests are offline prototype only; cloud deployment, iOS adapter and ongoing sync remain pending.
+
+## HORIZON 0.7.0 — mandatory playback gate
+- Update 0.6.0 in place; keep the same certificate and profile data. Check version/build after installation.
+- Settings: offline isolated runtime diagnostic, HTTPS broker diagnostic, MP4 and HLS public sample playback. Check logs/messages if any stage fails. No provider compatibility claim until real playback passes.
+- Test one trusted exact-version module, then all sources. Verify cancellation of search, focus preservation, large script/response IPC, source report, title details, episode ID fallback, Sub/Dub, nested stream alternatives, subtitles and same-episode server recovery.
+- Verify previous/next and autoplay with two consecutive actual episodes; ensure Binge Guard and incognito work. The activity transition is not seamless; keep this item open.
+- Test Live channel catalogues, favorites and channel resolution. Confirm no fabricated EPG.
+- AniList exact match, optional TMDB token + explicit season, no identity rewrites. Exercise low-storage and low-RAM constraints.

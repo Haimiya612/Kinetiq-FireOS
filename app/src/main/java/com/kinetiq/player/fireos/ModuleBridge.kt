@@ -14,21 +14,25 @@ import java.net.Proxy
 import java.util.concurrent.TimeUnit
 
 /** Per approved package invocation, scoped transient cookies, public HTTPS only. */
-class ModuleBridge(private val module:ReviewedModule) {
+class ModuleBridge(private val module:ReviewedModule, handler:String="searchResults") {
     private val base=URI(module.base)
     private val started=System.nanoTime()
+    private val budget=if(handler=="extractStreamUrl"||handler=="extractLiveEvent")52_000_000_000L else 28_000_000_000L
+    @Volatile private var cancelled=false
+    @Volatile private var activeCall:okhttp3.Call?=null
+    fun cancel(){cancelled=true;activeCall?.cancel()}
     private var requests=0
     private var denied=false
     @Volatile var diagnostic:String="No network request issued";private set
     private val client=mediaClient(module.base, false).newBuilder().cookieJar(EphemeralCookies()).build()
     @Synchronized fun fetch(url:String,headers:String,method:String,body:String,options:String):String=try {
-        require(!denied && ++requests<=12 && System.nanoTime()-started<24_000_000_000L){"Request budget exhausted"}
+        require(!cancelled&&!denied && ++requests<=12 && System.nanoTime()-started<budget){"Request budget exhausted"}
         var verb=method.trim().uppercase(java.util.Locale.ROOT)
         require(verb in listOf("GET","HEAD","POST")&&body.length<=32768&&(verb=="POST"||body.isEmpty())){"Unsupported request method or body"}
         require(headers.length<=4096&&options.length<=4096)
         val h=JSONObject(headers);val opts=JSONObject(options)
-        val cap=minOf(module.maxBytes,256*1024,opts.optInt("maxBytesHint",256*1024).coerceAtLeast(1024))
-        val timeout=minOf(module.timeout,6000,opts.optInt("timeoutMs",6000).coerceAtLeast(500))
+        val cap=minOf(module.maxBytes,1024*1024,opts.optInt("maxBytesHint",1024*1024).coerceAtLeast(1024))
+        val timeout=minOf(module.timeout,15000,opts.optInt("timeoutMs",15000).coerceAtLeast(500))
         var target=allowed(url);diagnostic="HTTPS request in progress"
         var answer:JSONObject?=null
         val initialHost=URI(target).host
@@ -42,7 +46,7 @@ class ModuleBridge(private val module:ReviewedModule) {
                 if(k.equals("referer",true)||k.equals("origin",true))allowed(v)
                 if(URI(target).host.equals(initialHost,true)||k.lowercase() in setOf("accept","accept-language","user-agent"))b.header(k,v)
             }
-            val call=client.newCall(b.build());call.timeout().timeout(timeout.toLong(),TimeUnit.MILLISECONDS)
+            val call=client.newCall(b.build());activeCall=call;if(cancelled)call.cancel();call.timeout().timeout(timeout.toLong(),TimeUnit.MILLISECONDS)
             val redirect=call.execute().use { r ->
                 diagnostic="HTTP ${r.code}"
                 if(r.code in listOf(401,403,429)||r.code==503&&r.header("Retry-After")!=null)denied=true
@@ -60,12 +64,14 @@ class ModuleBridge(private val module:ReviewedModule) {
                     answer=JSONObject().put("status",r.code).put("ok",r.isSuccessful).put("url",target).put("headers",resultHeaders).put("binary",binary).put("body",out.toByteArray().toString(if(binary)Charsets.ISO_8859_1 else Charsets.UTF_8));null
                 }
             }
-            if(redirect==null)break
+            activeCall=null;if(redirect==null)break
             target=redirect
         }
-        requireNotNull(answer).toString().also{require(it.length<=350000){"Response exceeds bridge limit"}}
+        requireNotNull(answer).toString().also{require(it.toByteArray(Charsets.UTF_8).size<=RuntimeCore.MAX_NETWORK){"Response exceeds bridge limit"}}
     } catch(e:Exception){
+        activeCall=null
         diagnostic=when{
+            cancelled -> "Request cancelled"
             e.message=="Only public HTTPS permitted" -> "Non-HTTPS or unsafe destination refused"
             e.message=="Unsupported request method or body" -> "Unsupported request method or body"
             e.message=="Unsupported request header" -> "Unsupported request header"
@@ -81,7 +87,7 @@ class ModuleBridge(private val module:ReviewedModule) {
     }
     private fun allowed(value:String):String = publicUrl(base.toString(),value)?:error("Only public HTTPS permitted")
     companion object {
-        private val safeRequestHeaders=setOf("accept","accept-language","user-agent","referer","origin","content-type","x-requested-with")
+        private val safeRequestHeaders=setOf("accept","accept-language","user-agent","referer","origin","content-type","x-requested-with","range","cache-control","pragma")
         private val safeMediaHeaders=setOf("accept","accept-language","user-agent","referer","origin")
         fun publicUrl(base:String,value:String):String?=runCatching{
             require(value.isNotBlank());val u=URI(base).resolve(value)

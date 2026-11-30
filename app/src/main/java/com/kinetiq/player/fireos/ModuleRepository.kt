@@ -9,7 +9,7 @@ import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
 data class ModuleCandidate(val id:String,val version:String,val url:String,val digest:String,val family:String,val identity:String,val number:Int,val category:String,val language:String)
-data class ReviewedModule(val script:String,val base:String,val maxBytes:Int,val timeout:Int)
+data class ReviewedModule(val script:String,val base:String,val maxBytes:Int,val timeout:Int,val streamHeaders:Map<String,String> = emptyMap())
 object ModuleContract {
     const val DEFAULT_URL="https://raw.githubusercontent.com/Haimiya612/Kinetiq-Modules/main/repository.json"
     const val MAX_INDEX=4*1024*1024
@@ -51,9 +51,9 @@ object ModuleContract {
         require(!j.has("scriptUrl")&&!config.has("scriptUrl")&&runtime.optString("mode")=="local"&&runtime.optString("entry")=="index.js"&&Policy.https(config.optString("baseUrl"))!=null){"Unsupported runtime configuration"}
         require(caps.optInt("timeoutMs") in 500..30000&&caps.optInt("maxResponseBytes") in 1..8000000&&caps.optInt("homeMaxResults") in 1..100&&caps.optInt("maxConcurrentRequests") in 1..12){"Unsupported runtime limits"}
         val js=requireNotNull(script).toString(Charsets.UTF_8)
-        require(js.isNotBlank()&&'\uFFFD' !in js&&listOf("searchResults","liveHome","discoveryHome").any{it in js}&&"extractStreamUrl" in js){"Missing expected handler names"}
+        require(js.isNotBlank()&&'\uFFFD' !in js&&listOf("searchResults","liveHome","discoveryHome").any{it in js}&&("extractStreamUrl" in js||("liveHome" in js&&"extractLiveEvent" in js))){"Missing expected handler names"}
         // Return validated entry text; execution remains isolated and explicitly user initiated.
-        return ReviewedModule(js,config.getString("baseUrl"),caps.getInt("maxResponseBytes"),caps.getInt("timeoutMs"))
+        return ReviewedModule(js,config.getString("baseUrl"),caps.getInt("maxResponseBytes"),caps.getInt("timeoutMs"),ModuleBridge.cleanMediaHeaders(config.optJSONObject("streamHeaders"))?:emptyMap())
     }
 }
 class ModuleRepository(context:Context){
