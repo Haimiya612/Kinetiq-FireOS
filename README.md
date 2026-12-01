@@ -41,3 +41,7 @@ Discover both stable and test GitHub releases (bounded recent list plus stable f
 ### HORIZON 0.7.0 — playback-first
 
 Read `docs/HORIZON_HANDOFF.md`. Cumulative source update for existing QUANTUM workflow; no YML replacement or signing secret change. The first device gates are Settings → Isolated runtime diagnostics, HTTPS broker diagnostic, Direct playback diagnostic, then approved single-module search and episode playback. Only actual Fire TV results establish streaming support. Optional TMDB uses your own read token stored with Android Keystore; it never enters modules or Nexus data. This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+### HORIZON II 0.7.1 — navigation, artwork and playback diagnostics
+
+See `docs/HORIZON_II_HANDOFF.md`. Existing signing identity and QUANTUM workflow unchanged. Universal Search keeps its input and submit controls mounted while progressive results update. SourceLab is available from Settings and module titles. The visible-artwork pipeline prefers adequate original artwork, then optional unique exact-title AniList/TMDB matches for posters; episode identity and stream URLs are untouched. Anikage is the device-verified baseline; AniWorld failure stage remains to be isolated. No new module permissions or reapproval required solely for this batch.

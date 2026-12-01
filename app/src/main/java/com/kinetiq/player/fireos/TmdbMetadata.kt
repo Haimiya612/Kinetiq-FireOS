@@ -42,6 +42,15 @@ object TmdbMetadata {
         return call.execute().use{r->if(!r.isSuccessful)throw java.io.IOException("TMDB HTTP ${r.code}");val b=requireNotNull(r.body);require(b.contentLength()<=1024*1024);val bytes=java.io.ByteArrayOutputStream();b.byteStream().use{input->val buf=ByteArray(8192);while(true){val n=input.read(buf);if(n<0)break;require(bytes.size()+n<=1024*1024);bytes.write(buf,0,n)}};JSONObject(bytes.toString("UTF-8"))}
     }
     fun validate(token:String):Boolean=request("https://api.themoviedb.org/3/authentication",token).optBoolean("success")
+    fun poster(title:String,kind:String,token:String):String?{
+        if(title.length !in 1..240)return null
+        val url="https://api.themoviedb.org/3/search/multi".toHttpUrl().newBuilder().addQueryParameter("query",title).addQueryParameter("include_adult","false").build().toString()
+        val match=request(url,token).optJSONArray("results")?.objects(20).orEmpty().filter{j->
+            val type=j.first("media_type");type in listOf("tv","movie")&&(kind!="anime"||type=="tv")&&(kind!="movie"||type=="movie")&&listOf("name","title","original_name","original_title").any{MetadataPolicy.exact(j.first(it),title)}
+        }.singleOrNull()?:return null
+        val path=match.first("poster_path")
+        return if(!path.contains("..")&&path.matches(Regex("/[A-Za-z0-9._-]{1,160}")))"https://image.tmdb.org/t/p/w500$path" else null
+    }
     fun lookup(title:String,season:Int,token:String):Result?{
         require(season in 1..100&&title.length in 1..240)
         val base=title.replace(Regex("(?i)\\s+(?:season\\s+\\d+|\\d+(?:st|nd|rd|th)\\s+season)\\s*$"),"").trim()

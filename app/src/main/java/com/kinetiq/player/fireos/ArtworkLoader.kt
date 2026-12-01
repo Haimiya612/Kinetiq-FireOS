@@ -1,0 +1,102 @@
+package com.kinetiq.player.fireos
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
+import android.util.LruCache
+import android.view.View
+import android.view.ViewTreeObserver
+import android.widget.ImageView
+import okhttp3.Request
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.URI
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+
+/** Visible artwork only; bounded queues, byte/pixel budget, no credential forwarding. */
+class ArtworkLoader(private val context:Context,private val vault:MetadataVault) {
+    private val ui=Handler(Looper.getMainLooper())
+    private val images=ThreadPoolExecutor(2,2,0L,TimeUnit.MILLISECONDS,ArrayBlockingQueue<Runnable>(24))
+    private val metadata=ThreadPoolExecutor(1,1,0L,TimeUnit.MILLISECONDS,ArrayBlockingQueue<Runnable>(12))
+    private val cache=object:LruCache<String,Bitmap>(8*1024*1024){override fun sizeOf(key:String,value:Bitmap)=value.byteCount}
+    private val disk=File(context.cacheDir,"artwork-v2")
+    private val pending=mutableMapOf<String,MutableList<(Bitmap?)->Unit>>()
+    @Volatile private var closed=false
+    private data class Decoded(val bitmap:Bitmap,val width:Int,val height:Int)
+    private fun decode(bytes:ByteArray,w:Int,h:Int):Decoded?{
+        val o=BitmapFactory.Options().apply{inJustDecodeBounds=true};BitmapFactory.decodeByteArray(bytes,0,bytes.size,o)
+        val width=o.outWidth;val height=o.outHeight
+        if(width<=0||height<=0||width>8192||height>8192||width.toLong()*height>32_000_000L)return null
+        o.inJustDecodeBounds=false;o.inSampleSize=ArtworkPolicy.sample(width,height,w,h).coerceAtLeast(1)
+        // A very wide/tall source can still decode too much: bound the actual decoded area.
+        while((width/o.inSampleSize).toLong()*(height/o.inSampleSize)>2_000_000L)o.inSampleSize*=2
+        return BitmapFactory.decodeByteArray(bytes,0,bytes.size,o)?.let{Decoded(it,width,height)}
+    }
+    private fun bytes(url:String,origin:String?):ByteArray{
+        val target=ModuleBridge.publicUrl(url,url)?:error("Unsafe artwork URL")
+        val referer=origin?.let{runCatching{val u=URI(it);URI(u.scheme,null,u.host,-1,"/",null,null).toASCIIString()}.getOrNull()}?.takeIf{ModuleBridge.publicUrl(it,it)!=null}
+        val headers=mapOf("Accept" to "image/webp,image/png,image/jpeg,image/*","User-Agent" to "Kinetiq/0.7.1")+(referer?.let{mapOf("Referer" to it)}?:emptyMap())
+        val call=ModuleBridge.mediaClient(target,headers=headers).newCall(Request.Builder().url(target).build());call.timeout().timeout(9,TimeUnit.SECONDS)
+        return call.execute().use{r->if(!r.isSuccessful)throw java.io.IOException("HTTP ${r.code}");val body=requireNotNull(r.body);require(body.contentLength()<=3*1024*1024);val out=ByteArrayOutputStream();body.byteStream().use{input->val buf=ByteArray(8192);while(true){val n=input.read(buf);if(n<0)break;require(out.size()+n<=3*1024*1024);out.write(buf,0,n)}};out.toByteArray()}
+    }
+    private fun cachedFile(key:String)=File(disk,sha(key)+".jpg")
+    @Synchronized private fun readDisk(key:String,w:Int,h:Int):Bitmap?=runCatching{
+        val f=cachedFile(key);if(!f.isFile||f.length()>3*1024*1024||System.currentTimeMillis()-f.lastModified()>24*60*60*1000L){f.delete();return null}
+        decode(f.readBytes(),w,h)?.bitmap
+    }.getOrNull()
+    @Synchronized private fun saveDisk(key:String,b:Bitmap){runCatching{
+        if(closed)return;disk.mkdirs();val f=cachedFile(key);val tmp=File(disk,f.name+".tmp");tmp.outputStream().use{b.compress(Bitmap.CompressFormat.JPEG,90,it)};if(tmp.length()<=3*1024*1024){if(!tmp.renameTo(f))tmp.delete()}else tmp.delete()
+        val files=disk.listFiles()?.filter{it.isFile}?.sortedBy{it.lastModified()}.orEmpty();var total=files.sumOf{it.length()};for(old in files){if(total<=16L*1024*1024)break;val n=old.length();if(old.delete())total-=n}
+    }}
+    private fun complete(key:String,b:Bitmap?){ui.post{if(closed)return@post;if(b!=null)cache.put(key,b);pending.remove(key)?.forEach{it(b)}}}
+    fun view(t:Title,w:Int,h:Int,origin:String?,allowMetadata:Boolean):ImageView{
+        val img=ImageView(context).apply{scaleType=ImageView.ScaleType.CENTER_CROP;setBackgroundColor(0xff292b35.toInt());setImageResource(R.drawable.kinetiq_icon);contentDescription=t.name}
+        val canMeta=allowMetadata&&(t.kind=="anime"&&vault.autoAniList()||vault.hasToken())
+        val key=Policy.key(t.source,t.id,"${t.art}|${w}x$h|${if(canMeta)"metadata" else "source"}|${origin.orEmpty()}")
+        cache.get(key)?.let{img.setImageBitmap(it);return img}
+        if(t.art.isBlank()&&!canMeta)return img
+        var requested=false;var retries=0
+        val rect=Rect()
+        fun request(){
+            if(closed||requested||!img.isAttachedToWindow||!img.getGlobalVisibleRect(rect)||rect.width()<1||rect.height()<1)return
+            requested=true
+            val callback:(Bitmap?)->Unit={bitmap->if(img.isAttachedToWindow){if(bitmap!=null){img.setImageBitmap(bitmap);img.contentDescription=t.name}else{img.contentDescription="${t.name} • artwork unavailable"}}}
+            pending[key]?.let{if(it.size>=16)it.removeAt(0);it.add(callback);return}
+            pending[key]=mutableListOf(callback)
+            try{images.execute{
+                val cached=readDisk(key,w,h);if(cached!=null){complete(key,cached);return@execute}
+                val original=if(t.art.isBlank())null else runCatching{val artHost=Policy.host(t.art);val ref=origin.takeUnless{artHost in listOf("image.tmdb.org","s4.anilist.co","s3.anilist.co","img.anili.st")};val data=try{bytes(t.art,ref)}catch(e:java.net.SocketTimeoutException){if(closed||Network.gate.remaining(t.art)>0)throw e;bytes(t.art,ref)};decode(data,w,h)}.getOrNull()
+                if(original!=null&&ArtworkPolicy.adequate(original.width,original.height,w,h)){saveDisk(key,original.bitmap);complete(key,original.bitmap);return@execute}
+                if(!canMeta||closed){complete(key,original?.bitmap);return@execute}
+                // Show any valid source thumbnail immediately while metadata loads separately.
+                if(original!=null)ui.post{if(img.isAttachedToWindow)img.setImageBitmap(original.bitmap)}
+                try{metadata.execute{
+                    val alternate=runCatching{
+                        val anilist=if(t.kind=="anime"&&vault.autoAniList())AniListMetadata.lookup(t.name)?.cover.orEmpty() else ""
+                        val fallback=anilist.ifBlank{vault.read()?.let{TmdbMetadata.poster(t.name,t.kind,it)}.orEmpty()}
+                        if(fallback.isBlank())null else decode(bytes(fallback,null),w,h)
+                    }.getOrNull()
+                    val best=if(alternate!=null&&(original==null||ArtworkPolicy.score(alternate.width,alternate.height,w,h)>ArtworkPolicy.score(original.width,original.height,w,h)))alternate else original
+                    if(best!=null&&ArtworkPolicy.adequate(best.width,best.height,w,h))saveDisk(key,best.bitmap)
+                    complete(key,best?.bitmap)
+                }}catch(_:RejectedExecutionException){complete(key,original?.bitmap)}
+            }}catch(_:RejectedExecutionException){pending.remove(key);requested=false;if(++retries<=3)ui.postDelayed({request()},500L*retries)}
+        }
+        val listener=ViewTreeObserver.OnScrollChangedListener{request()}
+        val layout=View.OnLayoutChangeListener{_,_,_,_,_,_,_,_,_->request()}
+        img.addOnLayoutChangeListener(layout)
+        img.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{
+            override fun onViewAttachedToWindow(v:View){v.viewTreeObserver.addOnScrollChangedListener(listener);v.post{request()}}
+            override fun onViewDetachedFromWindow(v:View){if(v.viewTreeObserver.isAlive)v.viewTreeObserver.removeOnScrollChangedListener(listener)}
+        })
+        return img
+    }
+    fun close(){closed=true;images.shutdownNow();metadata.shutdownNow();pending.clear();cache.evictAll();ui.removeCallbacksAndMessages(null)}
+}

@@ -94,3 +94,7 @@ Device diagnostics and same-signer OTA trial. The default Search tab opens modul
 ## ASCENSION IV — HORIZON (0.7.0): playback-first cumulative checkpoint
 
 See `HORIZON_HANDOFF.md` for implemented contracts, evidence, device gates and remaining work. Prior 653 iOS requirements remain unchanged. This checkpoint expands transport capacity, browser primitives, decoder compatibility, bounded search concurrency, module episode continuity, metadata and TV UI; full viewing certification is still P0. Keep permanent signer and existing QUANTUM workflow. Compose TV, cloud Nexus pairing/sync, cross-provider recovery, complete EPG and visual/optimization work remain in the cumulative train and must not be declared finished.
+
+## ASCENSION IV — HORIZON II (0.7.1): real-device reliability
+
+Based on user-verified Anikage catalogue, episode artwork/name and SUB playback on HORIZON 0.7.0. AniWorld catalogue works, playback fails; Universal Search inaccessible by remote; missing/low-quality covers. This checkpoint introduces explicit search focus links, a retained query/control row with a separately updated results area, return-to-origin navigation, visible poster loading and optional metadata fallbacks, and SourceLab stage diagnostics. It does not certify the AniWorld fix or other providers. See `docs/HORIZON_II_HANDOFF.md` for exact scope and test gates. All earlier roadmap items and the unchanged original 653-row ledger remain in scope subject to Fire OS exclusions.

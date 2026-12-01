@@ -39,3 +39,7 @@
 ## HORIZON 0.7.0 CI hotfix
 - Reported build 101201: Android debug Kotlin compilation and unit test compilation completed; 45 of 46 tests passed. `HorizonTest.nestedTypedStreamsAndRootCaptions` failed with a ComparisonFailure. The supplied log omits the expected/actual values. Reproduced the ordering hazard: Java HashMap iterates Mirror B before Mirror A, whereas the previous local fixture used LinkedHashMap. `ModuleMedia` now orders named object-map entries deterministically while preserving explicit array priority. The original MIME assertions remain, strengthened with mirror names and both branches' inherited headers/captions. Added an order regression covering nested maps, fallback maps and arrays.
 - Production Kotlin decoder with unordered-map JSON/DTO test doubles: 21 portable checks passed. Actual org.json and Android Gradle/JNI dependencies are unavailable locally; the corrected CI run and lint remain pending. Version 0.7.0 retained because the reported candidate failed prior to publication. No workflow, signing, SDK, permission or player changes.
+
+## HORIZON II 0.7.1
+
+47 portable Kotlin assertions, 21 existing Node JS fixture assertions, 47 Kotlin/Gradle files syntax-parsed without errors. Five new JUnit methods supplied, not executed locally. Full Android compilation/lint/JNI and physical device focus/artwork/playback/OTA tests pending. See `HORIZON_II_HANDOFF.md`. No workflow or signer changes.
