@@ -24,7 +24,8 @@ class UpdateInstallReceiver:BroadcastReceiver(){
             PackageInstaller.STATUS_FAILURE_STORAGE -> "Insufficient device storage for installation."
             else -> "Installation failed (status $code). Existing app data is unchanged."
         }
-        prefs.edit().putString("message",status).apply { if(code!=PackageInstaller.STATUS_PENDING_USER_ACTION)remove("session") }.apply()
+        SourceLab.record("updater","installerResult","Installer status $code")
+        prefs.edit().putInt("lastStatus",code).putString("message",status).apply { if(code!=PackageInstaller.STATUS_PENDING_USER_ACTION)remove("session") }.apply()
         if(code==PackageInstaller.STATUS_PENDING_USER_ACTION){
             @Suppress("DEPRECATION") val confirmation=intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
             if(confirmation!=null)runCatching{context.startActivity(confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}.onFailure{

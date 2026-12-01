@@ -98,3 +98,12 @@ See `HORIZON_HANDOFF.md` for implemented contracts, evidence, device gates and r
 ## ASCENSION IV — HORIZON II (0.7.1): real-device reliability
 
 Based on user-verified Anikage catalogue, episode artwork/name and SUB playback on HORIZON 0.7.0. AniWorld catalogue works, playback fails; Universal Search inaccessible by remote; missing/low-quality covers. This checkpoint introduces explicit search focus links, a retained query/control row with a separately updated results area, return-to-origin navigation, visible poster loading and optional metadata fallbacks, and SourceLab stage diagnostics. It does not certify the AniWorld fix or other providers. See `docs/HORIZON_II_HANDOFF.md` for exact scope and test gates. All earlier roadmap items and the unchanged original 653-row ledger remain in scope subject to Fire OS exclusions.
+
+## HORIZON II.1 (0.7.2) — OTA reliability and private support intake
+- [x] Compact stable release manifest published on dedicated `kinetiq-updates` branch after signed release publication; fallback to official latest release and historical test release list; do not bypass digest, APK identity or same-signer checks.
+- [x] Keep downloaded verified APK across activity recreation; verify it again against release metadata before reuse; manual check reports pending installation instead of silently ignoring input.
+- [x] Stage-specific SourceLab diagnostics: feed, latest release, selection, download, archive, installer; persist last platform installer status code.
+- [x] Optional user-reviewed diagnostic reports; private developer-configured Cloudflare Worker and separate upload/admin secrets, no raw device logcat, no viewing history, no stream URLs or provider/account credentials, no unattended upload.
+- [ ] Build/lint/unit tests and physical same-certificate OTA acceptance on next newer release. Diagnose precise previous OTA failure from device evidence.
+- [ ] Deploy private report relay, test configuration and actual upload/read/delete/expiry; then certify on device.
+- [ ] Retain Anikage reference playback and complete previous HORIZON II navigation, artwork, AniWorld and SourceLab device acceptance. All prior plans and original iOS requirement ledger retained.

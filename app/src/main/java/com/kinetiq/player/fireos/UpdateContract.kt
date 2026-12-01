@@ -7,6 +7,7 @@ object UpdateContract {
     const val REPO="Haimiya612/Kinetiq-FireOS"
     const val API="https://api.github.com/repos/$REPO/releases?per_page=30"
     const val LATEST_STABLE="https://api.github.com/repos/$REPO/releases/latest"
+    const val MANIFEST="https://raw.githubusercontent.com/$REPO/kinetiq-updates/update.json"
     const val MAX_BYTES=80L*1024*1024
     private val hex=Regex("[0-9a-f]{64}")
     fun parse(raw:String,allowTest:Boolean=false):UpdateOffer {
@@ -26,6 +27,17 @@ object UpdateContract {
         val size=a.getLong("size");require(size in 1..MAX_BYTES);val recorded=Regex("(?m)^APK size: ([0-9]+) bytes\\s*$").find(body)?.groupValues?.get(1)?.toLong();require(recorded==size)
         val digest=if(a.isNull("digest"))"" else a.optString("digest");require(digest.isBlank()||digest=="sha256:$sha")
         return UpdateOffer(identity.groupValues[1],build,url,size,sha,cert,body,test)
+    }
+    /** Small stable feed generated only after successful release publication. */
+    fun parseManifest(raw:String):UpdateOffer {
+        val j=JSONObject(raw);require(j.getInt("schema")==1)
+        val build=j.getLong("build");val version=j.getString("version");require(version.matches(Regex("[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}")))
+        val tag="aurora-build-$build";val url="https://github.com/$REPO/releases/download/$tag/Kinetiq.apk"
+        require(j.getString("url")==url)
+        val sha=j.getString("sha256");val cert=j.getString("certificate");val size=j.getLong("bytes")
+        require(hex.matches(sha)&&hex.matches(cert))
+        val body="Kinetiq Fire OS $version — build $build\n\nAPK SHA-256: `$sha`\n\nSigning certificate SHA-256: `$cert`\n\nAPK size: $size bytes\n"
+        return parse(JSONObject().put("draft",false).put("prerelease",false).put("tag_name",tag).put("body",body).put("assets",JSONArray().put(JSONObject().put("name","Kinetiq.apk").put("state","uploaded").put("browser_download_url",url).put("size",size))).toString())
     }
     fun parseList(raw:String):List<UpdateOffer> {
         val a=JSONArray(raw)
