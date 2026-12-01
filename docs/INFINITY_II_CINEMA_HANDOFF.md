@@ -1,0 +1,21 @@
+# AURORA INFINITY II — CINEMA / 1.2.0 candidate
+
+## Baseline and actual Swift source
+GitHub published Fire OS 1.1.0, build 102001. Compared Git blob hashes of the local cumulative 1.1.0 archive with published MainActivity.kt, Store.kt, UpdateCenter.kt, ModuleBridge.kt and app/build.gradle.kts. They match. Physical device installation is not independently verified.
+
+Read `Kinetiq/Features/Home/HomeView.swift` and `Kinetiq/Features/Modules/ModuleRuntime.swift` from the local TITAN 01Q Swift archive. Direct Kotlin mappings:
+
+| Swift | Kotlin / TV adaptation |
+|---|---|
+| `KinetiqStreamingHome.BrowseScope`, `visibleShelves` | `CinemaHomePolicy.Scope`, `visibleCards`; preserves explicit Movie badges and provider-supplied New & Hot labels |
+| `KinetiqExploreGenre.all`, `genreShelves` | 65 exact IDs, titles, feed-term sets and curated example lists; matches real shelf labels, explicit example search on the selected approved provider when no shelf matches |
+| `featured`, `homeRecent` | `CinemaHomePolicy.featured`, `recent`; source-scoped featured fallback; recent preview excludes titles already displayed in personal Continue Watching/My List; no history deletion |
+| `streamingToolbar`, `HomeContentRoute`, `featuredHero` | source picker, video/live routing, search, prominent hero and My List; excludes AI, manga and local video downloads; direct catalogues remain reachable through Personal library and category navigation |
+| `visibleEpisodes`, `seasonNumber(for:)`, `ModuleEpisodeFilter` | watched/unwatched filter, explicit season labels, existing spoiler-safe title/number search; no invented seasons |
+| `titlePrimaryActions`, `titleSecondaryActions`, `detailSectionTabs` | prominent play/resume, progress indicator, My List, grouped queue/collections actions, separate Episodes/About/Trailers/Related/Source; uses existing playback path |
+
+## TV changes
+Home is a source-first screen instead of a utility-button stack. Switch sources using top source picker; selected source and browse scope are per profile. Source switch clears stale shelf/filter state and cancels previous runtime requests. Home shelves require the profile/source/package-digest match. Source labels and explicit metadata only; no fabricated trending titles. Source shelf previews are bounded; View all pages through cached shelf cards, with a separate full provider feed action only when the source explicitly declares a feed ID and the selected browse scope permits it. Full provider feeds may be broader than a cached genre/category preview. No automatic multi-query genre crawl: user selects a curated example search explicitly. Personal rails preserve exact provider identities and show recorded progress. Unapproved provider entries show placeholder artwork instead of initiating artwork requests. Cinematic hero prefers real backdrops, otherwise a poster on the right, and scales for TV width/low memory. Sidebar defaults on for the cinema/Netflix-inspired theme when the profile has not chosen a navigation setting. Explicit navigation and layout choices are retained. The other palettes remain selectable. Existing classic Android views are deliberately retained for Home to avoid a whole-app Compose rewrite before device compatibility is known; existing Compose library is untouched. No new dependencies, workflow or secrets.
+
+## Verification and limitations
+692 new portable policy assertions compiled/executed with local Kotlin, including 65 genre records, scope filtering, source identity, episode season/watch filters and bounds. 704 previous portable assertions rerun from the prior compiled regression jar; all source files used by those policy suites and test fixtures are unchanged. 21 Node fixtures executed on the unchanged bridge. 81 Kotlin/Gradle files parsed with zero syntax errors (not Android type checking). Four new JUnit tests provided for CI, not executed locally. No local Android SDK/Gradle; Android compile/lint and device rendering, real search, playback, AniWorld and OTA remain unverified. No remote commit was made. Runtime, player, update installer, report code, signing and Compose library are unchanged. Full 653 requirement ledger unchanged. Full iOS-to-TV migration, full individual theme experiences, cross-platform Nexus and remaining provider issues are open.

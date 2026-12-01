@@ -71,3 +71,6 @@ Cumulative over OMEGA. See `docs/OMEGA_OTA_HANDOFF.md` for the new Fire OS 7 ins
 
 ### INFINITY I 1.1.0 source candidate
 Includes OMEGA OTA 1.0.1. See [INFINITY I handoff](docs/INFINITY_I_HANDOFF.md) for the expanded TV library, collections, search, discovery, TV keyboard and playback changes. Upload the complete cumulative ZIP to the existing GitHub workflow; no changes to signing, workflow or Support Worker required.
+
+### INFINITY II — CINEMA 1.2.0 source candidate
+Includes INFINITY I and the OMEGA OTA improvements. Source-first Home, direct Swift browse/genre policies, cinematic hero, profile-specific browse scope, full shelf navigation and new Title Space filters. See [INFINITY II handoff](docs/INFINITY_II_CINEMA_HANDOFF.md). Select Settings → Experience → Netflix-inspired theme and Cinematic layout for the intended TV experience; navigation can be switched to Sidebar. Upload the complete cumulative ZIP using the existing workflow.

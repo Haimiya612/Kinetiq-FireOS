@@ -133,3 +133,7 @@ Cumulative over OMEGA 1.0.0. See `OMEGA_OTA_HANDOFF.md`. Fire OS 7 uses a foregr
 ## AURORA INFINITY I — 1.1.0 (Library × Discovery × TV Input)
 
 Cumulative over published OMEGA OTA 1.0.1. INFINITY is a programme name, not a declaration of full iOS parity. New source candidate expands the Compose TV library, exact-source collections, iOS TITAN title ranking and private Viewing Insights. Structured discovery filters adapt the iOS Smart Discovery contract without adding AI. All text entry screens use Kinetiq's own remote keyboard; credential entry is masked and secure-window flagged. Existing runtime, provider approval, signer, OTA logic and report schema retained. See INFINITY_I_HANDOFF.md for validation and limitations. Full Compose migration, cloud Nexus pairing/sync, complete 14 visual experiences, AniWorld compatibility and hardware updater/keyboard acceptance remain open.
+
+## INFINITY II — CINEMA 1.2.0 (source candidate)
+- Direct Swift Home browse scope, 65 genre definitions and episode filter/season policies ported. TV source-first Home and Title Space restructured. See [handoff](INFINITY_II_CINEMA_HANDOFF.md).
+- Android build, actual TV UI, OTA and source playback acceptance pending. Continue migrating iOS features and individual TV experiences; do not mark unresolved requirements as complete.

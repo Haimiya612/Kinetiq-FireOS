@@ -78,7 +78,9 @@ class Store(context: Context) {
     fun setTvLayout(p:String,layout:TvDiscoveryPolicy.Layout){prefs.edit().putString(pk(p,"tvLayout"),layout.name).apply()}
     fun homeProvider(p:String)=prefs.getString(pk(p,"homeProvider"),"").orEmpty()
     fun setHomeProvider(p:String,id:String){prefs.edit().putString(pk(p,"homeProvider"),id).apply()}
-    fun sideNavigation(p:String)=prefs.getBoolean(pk(p,"sideNavigation"),false)
+    fun homeScope(p:String)=CinemaHomePolicy.scope(prefs.getString(pk(p,"homeScope"),null))
+    fun setHomeScope(p:String,scope:CinemaHomePolicy.Scope){prefs.edit().putString(pk(p,"homeScope"),scope.name).apply()}
+    fun sideNavigation(p:String)=prefs.getBoolean(pk(p,"sideNavigation"),theme(p)=="cinema")
     fun setSideNavigation(p:String,on:Boolean){prefs.edit().putBoolean(pk(p,"sideNavigation"),on).apply()}
     fun theme(p:String)=prefs.getString(pk(p,"theme"),"signature")?:"signature"
     fun setTheme(p:String,id:String){prefs.edit().putString(pk(p,"theme"),id).apply()}
