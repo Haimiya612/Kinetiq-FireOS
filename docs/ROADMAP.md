@@ -124,3 +124,8 @@ See `PARITY_04_COMPATIBILITY.md`. IME-independent TV keyboard for search and fil
 ## AURORA OMEGA — 1.0.0 source candidate
 
 Cumulative implementation based on PARITY IV. See `OMEGA_HANDOFF.md` for feature access, baseline, source changes and verification limits. Existing 653-reference ledger remains unchanged. This batch introduces an incremental Compose TV saved-library preview, native theme style profiles, reorganized settings, profile-local watch plans and Up next, a focusable player timeline, live-channel navigation, original launcher assets, memory improvements and a manual local Nexus snapshot. Full Android CI/device validation remains pending. Remaining P0: Universal Search keyboard verification, Anikage regression, AniWorld diagnosis, OTA installation; remaining programmes: full Compose TV migration, source recovery across verified providers, complete Live TV EPG, full theme layouts and Motionverse, continuous Nexus pairing/sync and final feature certification. No AI, manga or offline video downloads on TV.
+
+
+## AURORA OMEGA OTA — 1.0.1 candidate
+
+Cumulative over OMEGA 1.0.0. See `OMEGA_OTA_HANDOFF.md`. Fire OS 7 uses a foreground installer first, session fallback, per-app permission guidance, bounded download progress, restart-resistant private APK and verified stable metadata, exact identity checks on both routes, Android 9 signer metadata fallback, and allowlisted updater-stage persistence. Actual cause of reported OTA failure is not established; installation is not device-certified. Existing feed, workflow, signing identity, Developer Reports schema, module runtime and 653-row ledger remain unchanged.

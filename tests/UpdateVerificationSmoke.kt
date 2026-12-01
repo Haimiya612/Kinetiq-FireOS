@@ -1,0 +1,32 @@
+package com.kinetiq.player.fireos
+fun main(){
+    val offer=UpdateOffer("1.0.1",101801,"",16152163,"hash","a".repeat(64),"")
+    val cert=offer.certificate
+    val pkg="com.kinetiq.player.fireos"
+    fun verify(p:String=pkg,b:Long=offer.build,v:String?=offer.version,c:String=cert,installed:Long=101701L,installedCert:String=cert)=UpdateVerification.identityFailure(offer,pkg,installed,installedCert,p,b,v,c)
+    check(verify()==null)
+    check(verify(p="other")=="APK package mismatch")
+    check(verify(b=101702L)=="APK build mismatch")
+    check(verify(v="1.0.0")=="APK version mismatch")
+    check(verify(v=null)=="APK version mismatch")
+    check(verify(installed=101801L)=="APK is not newer")
+    check(verify(c="b".repeat(64))=="APK signer mismatch")
+    check(verify(installedCert="b".repeat(64))=="APK signer mismatch")
+    check(verify(c=cert.uppercase())==null)
+    check(UpdateVerification.minimumSpace(offer.bytes)==offer.bytes*2+20*1024*1024)
+    check(runCatching{UpdateVerification.minimumSpace(0)}.isFailure)
+    check(runCatching{UpdateVerification.minimumSpace(81L*1024*1024)}.isFailure)
+    check(UpdateVerification.progressBucket(0,100)==0)
+    check(UpdateVerification.progressBucket(9,100)==0)
+    check(UpdateVerification.progressBucket(10,100)==1)
+    check(UpdateVerification.progressBucket(99,100)==9)
+    check(UpdateVerification.progressBucket(100,100)==10)
+    check(UpdateVerification.progressBucket(101,100)==10)
+    check(UpdateVerification.progressBucket(-1,100)==0)
+    check(runCatching{UpdateVerification.progressBucket(0,0)}.isFailure)
+    check(!UpdateVerification.installedTarget(-1,101801))
+    check(!UpdateVerification.installedTarget(101801,101701))
+    check(UpdateVerification.installedTarget(101801,101801))
+    check(UpdateVerification.installedTarget(101801,101901))
+    println("24 OTA verification policy assertions passed")
+}

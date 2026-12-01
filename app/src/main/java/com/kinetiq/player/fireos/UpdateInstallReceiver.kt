@@ -25,13 +25,13 @@ class UpdateInstallReceiver:BroadcastReceiver(){
             else -> "Installation failed (status $code). Existing app data is unchanged."
         }
         SourceLab.record("updater","installerResult","Installer status $code")
-        prefs.edit().putInt("lastStatus",code).putString("message",status).apply { if(code!=PackageInstaller.STATUS_PENDING_USER_ACTION)remove("session") }.apply()
+        prefs.edit().putInt("lastStatus",code).putString("message",status).apply { if(code!=PackageInstaller.STATUS_PENDING_USER_ACTION)remove("session");if(code!=PackageInstaller.STATUS_PENDING_USER_ACTION&&code!=PackageInstaller.STATUS_SUCCESS)remove("pendingBuild") }.apply()
         if(code==PackageInstaller.STATUS_PENDING_USER_ACTION){
             @Suppress("DEPRECATION") val confirmation=intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
-            if(confirmation!=null)runCatching{context.startActivity(confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}.onFailure{
+            runCatching{requireNotNull(confirmation);context.startActivity(confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}.onFailure{
                 prefs.edit().putString("message","Fire OS did not open the confirmation. Return to Update Center and use the standard installer.").apply()
                 runCatching{context.packageManager.packageInstaller.abandonSession(expected)}
-                prefs.edit().remove("session").apply()
+                prefs.edit().remove("session").remove("pendingBuild").apply()
             }
         }
     }

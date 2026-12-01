@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
 /** Stable and test release discovery; only same-signer APKs may be installed. */
 class UpdateCenter(private val activity:Activity,private val changed:()->Unit) {
     private val io=Executors.newSingleThreadExecutor()
-    private val directory=File(activity.cacheDir,"kinetiq-updates")
+    private val directory=File(activity.filesDir,"kinetiq-updates")
     private val apk=File(directory,"Kinetiq.apk")
     private val partial=File(directory,"Kinetiq.part")
     private val updateClient=Network.client.newBuilder().callTimeout(50,TimeUnit.SECONDS).build()
@@ -34,19 +34,58 @@ class UpdateCenter(private val activity:Activity,private val changed:()->Unit) {
     val autoDownload:Boolean get()=preferences.getBoolean("autoDownload",false)
     fun setAutoDownload(value:Boolean){preferences.edit().putBoolean("autoDownload",value).apply();if(value&&offer?.test==false&&!isReady()&&!busy)download()}
 
-    private val installed:PackageInfo get()=pm.getPackageInfo(activity.packageName,PackageManager.GET_SIGNING_CERTIFICATES)
+    private val installed:PackageInfo get() {
+        val modern=pm.getPackageInfo(activity.packageName,PackageManager.GET_SIGNING_CERTIFICATES)
+        @Suppress("DEPRECATION")
+        return if(Build.VERSION.SDK_INT==28&&modern.signingInfo?.apkContentsSigners.isNullOrEmpty())pm.getPackageInfo(activity.packageName,PackageManager.GET_SIGNATURES) else modern
+    }
     val version:String get()=installed.versionName?:"0.0.0"
     val build:Long get()=installed.longVersionCode
-    private fun cert(info:PackageInfo):String {val signers=info.signingInfo?.apkContentsSigners?:error("Missing signing identity");require(signers.size==1);return ModuleContract.digest(signers.single().toByteArray())}
+    @Suppress("DEPRECATION") private fun cert(info:PackageInfo):String {
+        val modern=info.signingInfo?.apkContentsSigners
+        val signers=if(modern.isNullOrEmpty()&&Build.VERSION.SDK_INT==28)info.signatures else modern
+        require(signers!=null&&signers.size==1){"Missing or ambiguous signing identity"}
+        return ModuleContract.digest(signers.single().toByteArray())
+    }
+    @Suppress("DEPRECATION") private fun archiveInfo():PackageInfo {
+        val modern=pm.getPackageArchiveInfo(apk.absolutePath,PackageManager.GET_SIGNING_CERTIFICATES)
+        // Some Android 9 package parsers omit SigningInfo for an archive. Only use the
+        // platform's legacy current-signer API on API 28, never skip certificate equality.
+        if(modern!=null&&modern.signingInfo?.apkContentsSigners?.isNotEmpty()==true)return modern
+        if(Build.VERSION.SDK_INT==28)return pm.getPackageArchiveInfo(apk.absolutePath,PackageManager.GET_SIGNATURES)?:error("Fire OS could not parse APK")
+        return modern?:error("Fire OS could not parse APK")
+    }
     val signerPrefix:String get()=runCatching{cert(installed).take(16)}.getOrDefault("Unavailable")
     var status="Check for a new stable Kinetiq release.";private set
     var offer:UpdateOffer?=null;private set
     var busy=false;private set
     private var ready=false
+    private var standardActive=false
     @Volatile private var checkedAt=0L
     @Volatile private var closed=false
     fun automaticCheck(){if(checkedAt==0L||System.currentTimeMillis()-checkedAt>15*60*1000L)check()}
-    private fun trace(stage:String,result:String){SourceLab.record("updater",stage,result)}
+    private fun trace(stage:String,result:String){
+        SourceLab.record("updater",stage,result)
+        if(DeveloperReportPolicy.result(result)!=null)preferences.edit().putString("trace:$stage",result).apply()
+    }
+    private fun storedOffer():UpdateOffer?=runCatching {
+        val raw=preferences.getString("verifiedOffer",null)?:return null
+        UpdateContract.parseManifest(raw).takeIf{UpdateSelection.newer(it,version,build)&&it.certificate==cert(installed)}
+    }.getOrNull()
+    private fun rememberOffer(item:UpdateOffer){
+        if(!item.test)preferences.edit().putString("verifiedOffer",org.json.JSONObject().put("schema",1).put("version",item.version).put("build",item.build).put("url",item.url).put("bytes",item.bytes).put("sha256",item.sha).put("certificate",item.certificate).toString()).apply()
+    }
+    private fun forgetOffer(){preferences.edit().remove("verifiedOffer").apply()}
+    private fun digest(file:File):String {
+        val md=MessageDigest.getInstance("SHA-256");file.inputStream().use{input->val buf=ByteArray(32768);while(true){val n=input.read(buf);if(n<0)break;md.update(buf,0,n)}}
+        return md.digest().joinToString(""){"%02x".format(it)}
+    }
+    private fun verificationFailure(item:UpdateOffer):String? {
+        if(!apk.isFile||apk.length()!=item.bytes)return "APK size mismatch or missing file"
+        if(digest(apk)!=item.sha)return "APK SHA-256 mismatch"
+        val info=archiveInfo()
+        return UpdateVerification.identityFailure(item,activity.packageName,build,cert(installed),info.packageName,info.longVersionCode,info.versionName,cert(info))
+    }
     private fun safeError(e:Throwable):String {
         val http=Regex("HTTP (\\d{3})").find(e.message.orEmpty())?.groupValues?.get(1)
         return when {http!=null->"HTTP $http";e is java.net.SocketTimeoutException->"Timeout";e is java.net.UnknownHostException->"DNS failure";e is javax.net.ssl.SSLException->"TLS failure";e is IOException->"Network or I/O failure";else->"Verification failed"}
@@ -55,21 +94,15 @@ class UpdateCenter(private val activity:Activity,private val changed:()->Unit) {
         val request=Request.Builder().url(url).header("User-Agent","Kinetiq-FireOS/$version").header("Accept","application/json").header("Cache-Control","no-cache").build()
         return updateClient.newCall(request).execute().use{r->if(!r.isSuccessful)throw IOException("HTTP ${r.code}");val b=requireNotNull(r.body);require(b.contentLength()<=limit);val out=java.io.ByteArrayOutputStream();b.byteStream().use{input->val buf=ByteArray(8192);while(true){val n=input.read(buf);if(n<0)break;require(out.size()+n<=limit);out.write(buf,0,n)}};out.toString("UTF-8")}
     }
-    private fun verifyArchive(item:UpdateOffer):Boolean {
-        if(!apk.isFile||apk.length()!=item.bytes)return false
-        val digest=MessageDigest.getInstance("SHA-256");apk.inputStream().use{input->val buf=ByteArray(32768);while(true){val n=input.read(buf);if(n<0)break;digest.update(buf,0,n)}}
-        if(digest.digest().joinToString(""){"%02x".format(it)}!=item.sha)return false
-        val info=pm.getPackageArchiveInfo(apk.absolutePath,PackageManager.GET_SIGNING_CERTIFICATES)?:return false
-        return info.packageName==activity.packageName&&info.longVersionCode==item.build&&info.versionName==item.version&&cert(info)==item.certificate&&cert(info)==cert(installed)&&info.longVersionCode>build
-    }
+    private fun verifyArchive(item:UpdateOffer):Boolean=verificationFailure(item)==null
     private fun finish(message:String,action:()->Unit={}) {activity.runOnUiThread{if(!closed&&!activity.isDestroyed&&!activity.isFinishing){busy=false;status=message;action();changed()}}}
-    fun check(){if(busy||closed)return;if(isReady()){status="Verified APK ready. Install it or clear the temporary APK before checking again.";changed();return};busy=true;status="Checking Kinetiq releases…";offer=null;ready=false;changed();io.execute{
+    fun check(){if(busy||closed||standardActive)return;busy=true;status="Checking Kinetiq releases…";offer=null;ready=false;changed();io.execute{
         try {
-            val releases=mutableListOf<UpdateOffer>()
+            val releases=mutableListOf<UpdateOffer>();storedOffer()?.let{releases.add(it)}
             // Prefer a small raw feed; always fall back to the official API if stale or unavailable.
             fun fetch(stage:String,load:()->UpdateOffer):Boolean=try{releases.add(load());trace(stage,"Metadata verified");true}catch(e:Exception){trace(stage,safeError(e));false}
             fetch("releaseFeed"){UpdateContract.parseManifest(metadata(UpdateContract.MANIFEST,32768))}
-            val officialChecked=if(releases.none{UpdateSelection.newer(it,version,build)&&it.certificate==cert(installed)}){
+            val officialChecked=if(releases.none{it.certificate==cert(installed)&&UpdateSelection.newer(it,version,build)}||storedOffer()!=null){
                 fetch("latestRelease"){UpdateContract.parse(metadata(UpdateContract.LATEST_STABLE,512*1024))}
             }else false
             // Historical test builds need the list to find a same-signer candidate.
@@ -94,33 +127,47 @@ class UpdateCenter(private val activity:Activity,private val changed:()->Unit) {
             trace("selection",safeError(e));finish(detail+" Existing Kinetiq is unchanged.")
         }
     }}
-    fun download(){val item=offer?:return;if(busy||closed)return;busy=true;ready=false;status="Downloading and verifying Kinetiq…";changed();io.execute{
-        try {directory.mkdirs();partial.delete();apk.delete();require(directory.usableSpace>item.bytes*2+20*1024*1024){"Insufficient storage"};trace("download","Started")
-            val hash=MessageDigest.getInstance("SHA-256");var size=0L
-            downloadClient.newCall(Request.Builder().url(item.url).header("User-Agent","Kinetiq-FireOS/$version").build()).execute().use{r->if(!r.isSuccessful)throw IOException("HTTP ${r.code}");val body=requireNotNull(r.body);body.byteStream().use{input->partial.outputStream().use{out->val buf=ByteArray(32768);while(true){val n=input.read(buf);if(n<0)break;check(!closed&&!Thread.currentThread().isInterrupted);size+=n;require(size<=item.bytes);hash.update(buf,0,n);out.write(buf,0,n)}}}}
-            require(size==item.bytes&&hash.digest().joinToString(""){"%02x".format(it)}==item.sha);trace("download","SHA-256 verified")
+    fun download(){val item=offer?:return;if(busy||closed||standardActive)return;busy=true;ready=false;status="Downloading and verifying Kinetiq…";changed();io.execute{
+        var stage="download"
+        try {directory.mkdirs();partial.delete();apk.delete();require(directory.usableSpace>=UpdateVerification.minimumSpace(item.bytes)){"Insufficient storage"};forgetOffer();trace("download","Started")
+            val hash=MessageDigest.getInstance("SHA-256");var size=0L;var bucket=-1
+            downloadClient.newCall(Request.Builder().url(item.url).header("User-Agent","Kinetiq-FireOS/$version").header("Accept-Encoding","identity").build()).execute().use{r->if(!r.isSuccessful)throw IOException("HTTP ${r.code}");val body=requireNotNull(r.body);body.byteStream().use{input->partial.outputStream().use{out->val buf=ByteArray(32768);while(true){val n=input.read(buf);if(n<0)break;check(!closed&&!Thread.currentThread().isInterrupted);size+=n;require(size<=item.bytes){"APK size mismatch"};hash.update(buf,0,n);out.write(buf,0,n);val next=UpdateVerification.progressBucket(size,item.bytes);if(next!=bucket){bucket=next;activity.runOnUiThread{if(!closed&&busy){status="Downloading Kinetiq… ${next*10}%";changed()}}}}}}}
+            require(size==item.bytes){"APK size mismatch"};require(hash.digest().joinToString(""){"%02x".format(it)}==item.sha){"APK SHA-256 mismatch"};trace("download","SHA-256 verified");stage="archive"
             // Android's parser expects an APK filename; only promote after byte integrity passes.
-            require(partial.renameTo(apk));val info=pm.getPackageArchiveInfo(apk.absolutePath,PackageManager.GET_SIGNING_CERTIFICATES)?:error("Invalid APK")
-            require(info.packageName==activity.packageName&&info.longVersionCode==item.build&&info.versionName==item.version&&cert(info)==item.certificate&&cert(info)==cert(installed)&&info.longVersionCode>build)
+            require(partial.renameTo(apk)){"Could not save verified APK"};val problem=verificationFailure(item);require(problem==null){problem?:"APK verification failed"};rememberOffer(item)
             trace("archive","APK identity verified");finish("Verified update ready. Select Install update."){ready=true}
-        }catch(e:Exception){val reason=if(e.message=="Insufficient storage")"Insufficient storage" else safeError(e);trace("download",reason);partial.delete();apk.delete();finish("APK download failed: $reason. Existing Kinetiq and profiles are unchanged.")}
+        }catch(e:Exception){val reason=e.message?.takeIf{it in UpdateVerification.localReasons}?:safeError(e);trace(stage,if(reason=="Insufficient storage")reason else safeError(e));partial.delete();apk.delete();forgetOffer();finish("APK $stage failed: $reason. Existing Kinetiq and profiles are unchanged.")}
     }}
     fun isReady()=ready&&apk.isFile
-    fun install(){
-        if(!isReady()||busy||closed)return
+    // Fire OS 7 uses the user-facing package installer directly. The session path
+    // remains available explicitly if the OEM activity does not support this route.
+    fun install(){if(Build.VERSION.SDK_INT==28)installLegacy() else installSession()}
+    fun installFallback(){if(Build.VERSION.SDK_INT==28)installSession() else installLegacy()}
+    fun requestPermission(){
+        if(pm.canRequestPackageInstalls()){status="Kinetiq has permission to install updates.";changed();return}
+        trace("install","Permission required");preferences.edit().putBoolean("awaitingPermission",true).apply()
+        status="Allow Kinetiq (not only Downloader) in Fire TV Settings > My Fire TV > Developer options > Install unknown apps, then return."
+        changed()
+        runCatching{activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:${activity.packageName}")))}
+    }
+    fun onResume(){
+        if(preferences.getBoolean("awaitingPermission",false)){
+            preferences.edit().remove("awaitingPermission").apply()
+            status=if(pm.canRequestPackageInstalls())"Permission granted. Select Install update again." else "Installation permission is still off for Kinetiq. Enable it in Fire TV Developer options."
+            changed()
+        }
+    }
+    fun installSession(){
+        if(!isReady()||busy||closed||standardActive)return
         try{
-            if(!pm.canRequestPackageInstalls()){trace("install","Permission required");activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:${activity.packageName}")));status="Allow Kinetiq to install apps, then return and select Install update again.";changed();return}
+            if(!pm.canRequestPackageInstalls()){requestPermission();return}
             val previous=installPreferences.getInt("session",-1)
             if(previous>=0&&pm.packageInstaller.getSessionInfo(previous)!=null){status="Installation already pending. Complete confirmation or use the standard installer.";changed();return}
             val item=offer?:return;busy=true;status="Preparing verified APK installation…";changed()
             io.execute{
                 var sessionId=-1
                 try{
-                    // Recheck the archive immediately before passing it to the platform installer.
-                    val digest=MessageDigest.getInstance("SHA-256");apk.inputStream().use{input->val buf=ByteArray(32768);while(true){val n=input.read(buf);if(n<0)break;digest.update(buf,0,n)}}
-                    require(apk.length()==item.bytes&&digest.digest().joinToString(""){"%02x".format(it)}==item.sha)
-                    val info=pm.getPackageArchiveInfo(apk.absolutePath,PackageManager.GET_SIGNING_CERTIFICATES)?:error("Invalid APK")
-                    require(info.packageName==activity.packageName&&info.longVersionCode==item.build&&info.longVersionCode>build&&cert(info)==cert(installed))
+                    val failure=verificationFailure(item);require(failure==null){failure?:"APK verification failed"}
                     val params=PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply{setAppPackageName(activity.packageName);setSize(apk.length());if(Build.VERSION.SDK_INT>=31)setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)}
                     sessionId=pm.packageInstaller.createSession(params)
                     pm.packageInstaller.openSession(sessionId).use{session->
@@ -128,22 +175,58 @@ class UpdateCenter(private val activity:Activity,private val changed:()->Unit) {
                         val intent=Intent(activity,UpdateInstallReceiver::class.java).setAction(UpdateInstallReceiver.ACTION)
                         val flags=PendingIntent.FLAG_UPDATE_CURRENT or if(Build.VERSION.SDK_INT>=31)PendingIntent.FLAG_MUTABLE else 0
                         val callback=PendingIntent.getBroadcast(activity,sessionId,intent,flags)
-                        check(installPreferences.edit().putInt("session",sessionId).remove("lastStatus").putString("message","Waiting for Fire OS installer…").commit())
+                        check(installPreferences.edit().putInt("session",sessionId).putLong("pendingBuild",item.build).remove("lastStatus").putString("message","Waiting for Fire OS installer…").commit())
                         session.commit(callback.intentSender);trace("install","Session committed")
                     }
                     finish(installPreferences.getString("message","Waiting for Fire OS installation confirmation.")?:"Waiting for Fire OS installation confirmation.")
-                }catch(e:Exception){if(sessionId>=0)runCatching{pm.packageInstaller.abandonSession(sessionId)};installPreferences.edit().remove("session").apply();trace("install",safeError(e));finish("Session installer could not start. Use Standard installer below; keep Kinetiq installed.")}
+                }catch(e:Exception){if(sessionId>=0)runCatching{pm.packageInstaller.abandonSession(sessionId)};installPreferences.edit().remove("session").remove("pendingBuild").apply();trace("install",safeError(e));finish("Session installer could not start. Try the other installer below; keep Kinetiq installed.")}
             }
-        }catch(e:Exception){trace("install",safeError(e));busy=false;status="Fire OS could not prepare installation. Use Standard installer below.";changed()}
+        }catch(e:Exception){trace("install",safeError(e));busy=false;status="Fire OS could not prepare installation. Try the other installer below.";changed()}
     }
-    fun installLegacy(){if(!isReady()||busy)return;try{
-        val prior=installPreferences.getInt("session",-1);if(prior>=0)runCatching{pm.packageInstaller.abandonSession(prior)};installPreferences.edit().remove("session").apply()
-        if(!pm.canRequestPackageInstalls()){trace("install","Permission required");activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:${activity.packageName}")));return}
-        val uri=FileProvider.getUriForFile(activity,"${activity.packageName}.updates",apk)
-        activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));trace("install","Standard installer opened");status="Complete installation in the Fire OS confirmation screen.";changed()
-    }catch(e:Exception){trace("install",safeError(e));status="Fire OS could not open the standard installer. Use Downloader as a fallback.";changed()}}
+    @Suppress("DEPRECATION")
+    fun installLegacy(){
+        if(!isReady()||busy||closed||standardActive)return
+        if(!pm.canRequestPackageInstalls()){requestPermission();return}
+        val item=offer?:return;busy=true;status="Rechecking APK before installation…";changed()
+        io.execute{
+            try{
+                val problem=verificationFailure(item);require(problem==null){problem?:"APK verification failed"}
+                finish("Opening Fire OS installer…"){
+                    try{
+                        val prior=installPreferences.getInt("session",-1);if(prior>=0)runCatching{pm.packageInstaller.abandonSession(prior)}
+                        installPreferences.edit().remove("session").remove("lastStatus").putLong("pendingBuild",item.build).putString("message","Waiting for Fire OS installer…").apply()
+                        val uri=FileProvider.getUriForFile(activity,"${activity.packageName}.updates",apk)
+                        val direct=Intent(Intent.ACTION_INSTALL_PACKAGE).setData(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).putExtra(Intent.EXTRA_RETURN_RESULT,true)
+                        standardActive=true
+                        try{activity.startActivityForResult(direct,INSTALL_REQUEST)}catch(_:android.content.ActivityNotFoundException){activity.startActivityForResult(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),INSTALL_REQUEST)}
+                        trace("install","Standard installer opened");status="Complete the Fire OS installation confirmation."
+                    }catch(e:Exception){standardActive=false;installPreferences.edit().remove("pendingBuild").apply();trace("install",safeError(e));status="Fire OS could not open the standard installer. Try the session installer or Downloader."}
+                }
+            }catch(e:Exception){trace("archive",safeError(e));finish("APK recheck failed: ${e.message?.takeIf{it in UpdateVerification.localReasons}?:safeError(e)}. Download it again."){ready=false;forgetOffer();apk.delete()}}
+        }
+    }
+    fun onInstallerResult(resultCode:Int){
+        standardActive=false
+        val pending=installPreferences.getLong("pendingBuild",-1L)
+        if(pending<=0)return
+        val installedNow=UpdateVerification.installedTarget(pending,build)
+        if(installedNow){status="Kinetiq update installed successfully.";ready=false;offer=null;forgetOffer();apk.delete()}
+        else status=if(resultCode==Activity.RESULT_CANCELED)"Installation not completed. Retry Install update or try the other installer." else "Installer returned; installed version has not changed. Retry or use the other installer."
+        trace("installerResult",if(installedNow)"Already current" else "Verification failed")
+        installPreferences.edit().remove("pendingBuild").putString("message",status).apply();changed()
+    }
     fun reportInstallerCode():Int?=installPreferences.getInt("lastStatus",Int.MIN_VALUE).takeIf{it!=Int.MIN_VALUE}
-    fun clean(){if(busy)return;apk.delete();partial.delete();ready=false;status="Temporary APK removed.";changed()}
+    fun clean(){if(busy||standardActive)return;apk.delete();partial.delete();forgetOffer();ready=false;status="Temporary APK removed.";changed()}
     fun close(){closed=true;installPreferences.unregisterOnSharedPreferenceChangeListener(installListener);io.shutdownNow()}
-    init { directory.mkdirs();partial.delete();installPreferences.registerOnSharedPreferenceChangeListener(installListener) }
+    init {
+        directory.mkdirs();partial.delete()
+        // Restore only allowlisted diagnostic categories, not raw messages or URLs.
+        preferences.all.forEach{(key,value)->if(key.startsWith("trace:")&&value is String&&DeveloperReportPolicy.result(value)!=null)SourceLab.record("updater",key.removePrefix("trace:"),value)}
+        val pending=installPreferences.getLong("pendingBuild",-1L)
+        if(UpdateVerification.installedTarget(pending,build)){
+            apk.delete();forgetOffer();installPreferences.edit().remove("pendingBuild").remove("session").remove("lastStatus").putString("message","Kinetiq update installed successfully.").apply();status="Kinetiq update installed successfully."
+        }else if(storedOffer()==null){apk.delete();forgetOffer()}
+        installPreferences.registerOnSharedPreferenceChangeListener(installListener)
+    }
+    companion object{const val INSTALL_REQUEST=705}
 }

@@ -64,3 +64,7 @@ Use OK on the Universal Search field to open Kinetiq's own D-pad keyboard; type 
 ### OMEGA 1.0.0 source candidate
 
 Read [OMEGA handoff](docs/OMEGA_HANDOFF.md) for the new TV library preview, themes, watch plans, queue, player/live controls, memory improvements, local Nexus snapshot, installation and open work. This is a cumulative source update, not a device-certified APK.
+
+
+### OMEGA OTA 1.0.1
+Cumulative over OMEGA. See `docs/OMEGA_OTA_HANDOFF.md` for the new Fire OS 7 installer, permission guidance and update recovery. Existing permanent signing and Support Worker configuration unchanged. Hardware OTA acceptance remains pending.
