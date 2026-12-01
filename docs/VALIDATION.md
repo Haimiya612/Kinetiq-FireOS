@@ -49,3 +49,7 @@
 
 ### PARITY IV (0.9.5)
 Local: 104 portable policy assertions, prior 69/36/25 portable assertions, 21 JS fixtures, 66 Kotlin/Gradle syntax parses. Six new Android/JUnit tests await GitHub Actions. No Android SDK/Gradle toolchain or real device here; dependency download unavailable. Exact AniWorld failure and remote keyboard acceptance remain unverified.
+
+## OMEGA 1.0.0 local validation
+
+203 new pure Kotlin assertions passed; nine existing portable suites passed; both bridge JavaScript fixtures (21 assertions) passed in Node. 71 Kotlin/Gradle files parsed without errors. Four OMEGA JUnit tests added, pending CI. Android compilation/lint, native runtime and device acceptance not performed locally (no Android SDK/Gradle or Maven access). See OMEGA_HANDOFF.md. 

@@ -58,7 +58,7 @@ object Themes {
         row.addView(logo,LinearLayout.LayoutParams(dp(if(large)48 else 36),dp(if(large)48 else 36)).apply{rightMargin=dp(8)})
         val words=LinearLayout(context).apply{orientation=LinearLayout.VERTICAL}
         val brand=if(keepSignature)signature else theme
-        words.addView(TextView(context).apply{text="KINETIQ";textSize=if(large)25f else 17f;letterSpacing=.11f;setTextColor(brand.accent);typeface=Typeface.create(if(theme.id=="cinema")"serif" else "sans-serif-black",Typeface.BOLD)})
+        words.addView(TextView(context).apply{text="KINETIQ";textSize=if(large)25f else 17f;letterSpacing=.11f;setTextColor(brand.accent);typeface=Typeface.create(if(keepSignature)"sans-serif-black" else OmegaPolicy.experience(theme.id).font,Typeface.BOLD)})
         words.addView(TextView(context).apply{text="YOUR MEDIA UNIVERSE";textSize=if(large)10f else 7f;letterSpacing=.08f;setTextColor(0xffc7c8ce.toInt());typeface=Typeface.DEFAULT_BOLD})
         row.addView(words);return row
     }

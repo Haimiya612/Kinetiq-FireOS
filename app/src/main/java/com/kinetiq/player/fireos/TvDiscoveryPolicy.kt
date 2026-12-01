@@ -2,7 +2,7 @@ package com.kinetiq.player.fireos
 
 /** UI and public metadata policy; never changes provider identity or playback. */
 object TvDiscoveryPolicy {
-    enum class Layout(val label:String){CINEMATIC("Cinematic"),LIBRARY("Library wall")}
+    enum class Layout(val label:String){CINEMATIC("Cinematic"),LIBRARY("Library wall"),THEME("Theme-native")}
     fun layout(value:String?)=Layout.entries.firstOrNull{it.name==value}?:Layout.CINEMATIC
     data class Grid(val columns:Int,val width:Int,val height:Int)
     fun grid(available:Int,wide:Boolean=false):Grid {

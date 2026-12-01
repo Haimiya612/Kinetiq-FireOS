@@ -17,6 +17,14 @@ import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private lateinit var store: Store
+    private lateinit var omega:OmegaStore
+    private var settingsGroup=OmegaPolicy.Settings.EXPERIENCE
+    private var plansUpcoming=true
+    private var plansOffset=0
+    private var queueOffset=0
+    private var exportSnapshot:String?=null
+    private var exportOwner:String?=null
+    private val lowMemory by lazy { (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).let{it.isLowRamDevice||it.memoryClass<=128} }
     private lateinit var modules: ModuleRepository
     private lateinit var updates: UpdateCenter
     private lateinit var reports:DeveloperReports
@@ -97,6 +105,7 @@ class MainActivity : Activity() {
     private var liveFilter=""
     private var liveCategory="All"
     private var liveOffset=0
+    private var livePlayingId:String?=null
 
 
     private val moduleIo=Executors.newSingleThreadExecutor()
@@ -120,29 +129,50 @@ class MainActivity : Activity() {
     private val colors=listOf(0xffcc3d51,0xff427ca0,0xff537d60,0xff956bca,0xffaf7736,0xff447e82).map{it.toInt()}
     private fun dp(v:Int)=(v*resources.displayMetrics.density+0.5f).toInt()
     private fun tr(en:String,de:String,tu:String):String=when(profile?.language ?: resources.configuration.locales[0].language){"de"->de;"tr"->tu;else->en}
-    override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState); store=Store(this);metadataVault=MetadataVault(this);reports=DeveloperReports(this);artworkLoader=ArtworkLoader(this,metadataVault);runtimeProbe=RuntimeProbe(this);secondProbe=RuntimeProbe(this,true); modules=ModuleRepository(this); updates=UpdateCenter(this){updateShortcut?.apply{text=if(updates.isReady())"Install update" else if(updates.offer!=null)"Update available" else "Updates"};if(profile!=null && page in listOf("Updates","Settings"))render()}; moduleList=modules.cached(); showProfiles(); refresh(false); refreshModules(); updates.automaticCheck()}
+    override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState); store=Store(this);omega=OmegaStore(this);metadataVault=MetadataVault(this);reports=DeveloperReports(this);artworkLoader=ArtworkLoader(this,metadataVault);runtimeProbe=RuntimeProbe(this);secondProbe=RuntimeProbe(this,true); modules=ModuleRepository(this); updates=UpdateCenter(this){updateShortcut?.apply{text=if(updates.isReady())"Install update" else if(updates.offer!=null)"Update available" else "Updates"};if(profile!=null && (page=="Updates"||page=="Settings"&&settingsGroup==OmegaPolicy.Settings.SYSTEM))render()}; moduleList=modules.cached(); val prior=if(omega.resumeProfile())store.profiles().firstOrNull{it.id==omega.lastProfile()}else null; if(prior!=null)selectProfile(prior)else showProfiles(); refresh(false); refreshModules(); updates.automaticCheck()}
     override fun onResume(){super.onResume(); if(::updates.isInitialized){updates.automaticCheck();main.removeCallbacks(updateTick);main.postDelayed(updateTick,15*60*1000L)}; if(profile!=null && (selected!=null || page in listOf("Home","My List","ModuleTitle"))) render()}
     override fun onPause(){main.removeCallbacks(updateTick);super.onPause()}
+    override fun onTrimMemory(level:Int){super.onTrimMemory(level);if(::artworkLoader.isInitialized)artworkLoader.trimMemory(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)}
     override fun onDestroy(){generation++;io.shutdownNow();artworkLoader.close();moduleIo.shutdownNow();reportIo.shutdownNow();publicIo.shutdownNow();runtimeProbe.destroy();secondProbe.destroy();updates.close();main.removeCallbacksAndMessages(null);super.onDestroy()}
-    private fun rounded(color:Int,r:Int=8,stroke:Int=0)=GradientDrawable().apply{setColor(color);cornerRadius=dp(r).toFloat();if(stroke!=0)setStroke(dp(3),stroke)}
-    private fun focusBg()=StateListDrawable().apply{addState(intArrayOf(android.R.attr.state_focused),rounded(Themes.current.focus,8,Color.WHITE));addState(intArrayOf(),rounded(panel))}
-    private fun text(s:String,size:Float=16f,bold:Boolean=false):TextView=TextView(this).apply{text=s;textSize=size;setTextColor(Color.WHITE);if(bold)setTypeface(null,Typeface.BOLD);gravity=Gravity.CENTER_VERTICAL}
+    private fun experience()=OmegaPolicy.experience(Themes.current.id)
+    private fun wall(p:Profile)=OmegaPolicy.poster(Themes.current.id,store.tvLayout(p.id).name)
+    private fun cinematic(p:Profile)=OmegaPolicy.hero(Themes.current.id,store.tvLayout(p.id).name)
+    private fun side(p:Profile)=store.sideNavigation(p.id)
+    private fun rounded(color:Int,r:Int=experience().radius,stroke:Int=0)=GradientDrawable().apply{setColor(color);cornerRadius=dp(r).toFloat();if(stroke!=0)setStroke(dp(2),stroke)}
+    private fun focusBg()=StateListDrawable().apply{
+        val spec=experience();val t=Themes.current
+        val focused=when(spec.focus){
+            OmegaPolicy.Focus.GLOW->GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(t.focus,t.panel)).apply{cornerRadius=dp(spec.radius).toFloat();setStroke(dp(2),Color.WHITE)}
+            OmegaPolicy.Focus.BAR->android.graphics.drawable.LayerDrawable(arrayOf(rounded(t.focus,spec.radius,Color.WHITE),GradientDrawable().apply{setColor(t.accent)})).apply{setLayerGravity(1,Gravity.START or Gravity.FILL_VERTICAL);setLayerWidth(1,dp(4))}
+            else->rounded(t.focus,spec.radius,Color.WHITE)
+        }
+        addState(intArrayOf(android.R.attr.state_focused),focused);addState(intArrayOf(),rounded(panel,spec.radius))
+    }
+    private fun styleFocus(v:View){v.setOnFocusChangeListener{view,focused->
+        val motion=profile?.let{!store.reduceMotion(it.id)}==true&&!lowMemory
+        val scale=if(focused&&motion&&experience().focus==OmegaPolicy.Focus.LIFT)1.035f else 1f
+        view.animate().cancel();if(motion)view.animate().scaleX(scale).scaleY(scale).setDuration(110).start()else{view.scaleX=1f;view.scaleY=1f}
+        if(focused)view.requestRectangleOnScreen(android.graphics.Rect(0,0,view.width,view.height),false)
+    }}
+    private fun text(s:String,size:Float=16f,bold:Boolean=false):TextView=TextView(this).apply{text=s;textSize=size;setTextColor(Color.WHITE);if(bold)setTypeface(Typeface.create(experience().font,Typeface.BOLD));gravity=Gravity.CENTER_VERTICAL}
     private fun col()=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-    private fun row()=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
-    private fun button(s:String,action:()->Unit):TextView=TextView(this).apply{text=s;textSize=15f;setTextColor(Color.WHITE);gravity=Gravity.CENTER;setPadding(dp(18),dp(10),dp(18),dp(10));minHeight=dp(45);id=View.generateViewId();isFocusable=true;isClickable=true;background=focusBg();setOnClickListener{action()};setOnFocusChangeListener{_,focused->scaleX=if(focused && profile?.let{!store.reduceMotion(it.id)}==true)1.03f else 1f;scaleY=scaleX}}
-    private fun LinearLayout.add(v:View,w:Int=-1,h:Int=-2,margin:Int=5){addView(v,LinearLayout.LayoutParams(if(w<0)w else dp(w),if(h<0)h else dp(h)).apply{setMargins(dp(margin),dp(margin),dp(margin),dp(margin))})}
-    private fun root():LinearLayout=col().apply{setBackgroundColor(ink);setPadding(dp(32),dp(20),dp(32),dp(20))}
+    private fun row()=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;clipChildren=false;clipToPadding=false}
+    private fun button(s:String,action:()->Unit):TextView=TextView(this).apply{text=s;textSize=15f;setTextColor(Color.WHITE);gravity=Gravity.CENTER;setPadding(dp(18),dp(10),dp(18),dp(10));minHeight=dp(45);id=View.generateViewId();isFocusable=true;isClickable=true;background=focusBg();setOnClickListener{action()};styleFocus(this)}
+    private fun LinearLayout.add(v:View,w:Int=-1,h:Int=-2,margin:Int=experience().spacing/2){addView(v,LinearLayout.LayoutParams(if(w<0)w else dp(w),if(h<0)h else dp(h)).apply{setMargins(dp(margin),dp(margin),dp(margin),dp(margin))})}
+    private fun root():LinearLayout=col().apply{background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Themes.mix(ink,Themes.current.accent,experience().tint*.38f),ink,ink));setPadding(dp(32),dp(20),dp(32),dp(20));clipChildren=false;clipToPadding=false}
     private fun immersive(){window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY}
-    private fun showProfiles(){cancelModuleTask();publicGeneration++;publicBusy=false;publicResult=null;publicFavoritesOnly=false;searchReturnPage=null;homeShelves=emptyList();homeAttemptKey="";homeStatus="";moduleHit=null;moduleHits=emptyList();moduleChapters=emptyList();moduleSearchQuery="";moduleSearchDraft="";searchReport=emptyList();profile=null;selected=null;Themes.select("signature");val base=root();base.gravity=Gravity.CENTER;val heading=Themes.header(this,large=true);base.add(heading,-2);base.add(text(tr("Who's watching?","Wer schaut gerade?","Kim izliyor?"),27f,true).apply{gravity=Gravity.CENTER});val rr=row();rr.gravity=Gravity.CENTER
-        store.profiles().forEach{p->val b=button(p.name){profile=p;page="Home";query="";searchKind="all";searchSource="all";railPage=0;render()};b.setTextColor(colors[p.color%colors.size]);b.textSize=21f;rr.add(b,118,100,8)}
-        if(store.profiles().size<8)rr.add(button(tr("+ Profile","+ Profil","+ Profil")){editName(null)},118,100,8)
+    private fun selectProfile(p:Profile){profile=p;omega.setLastProfile(p.id);page="Home";query="";searchKind="all";searchSource="all";railPage=0;settingsGroup=OmegaPolicy.Settings.EXPERIENCE;render()}
+    private fun showProfiles(){cancelModuleTask();publicGeneration++;publicBusy=false;publicResult=null;publicFavoritesOnly=false;searchReturnPage=null;homeShelves=emptyList();homeAttemptKey="";homeStatus="";moduleHit=null;moduleHits=emptyList();moduleChapters=emptyList();moduleSearchQuery="";moduleSearchDraft="";searchReport=emptyList();discoverySource=null;discoveryShelves=emptyList();discoveryCards=emptyList();discoveryFeedId=null;liveSource=null;liveChannels=emptyList();livePlayingId=null;plansOffset=0;queueOffset=0;profile=null;selected=null;Themes.select("signature");val base=root();base.gravity=Gravity.CENTER;val heading=Themes.header(this,large=true);base.add(heading,-2);base.add(text(tr("Who's watching?","Wer schaut gerade?","Kim izliyor?"),27f,true).apply{gravity=Gravity.CENTER});val rr=row();rr.gravity=Gravity.CENTER
+        store.profiles().forEach{p->val card=col().apply{gravity=Gravity.CENTER;isFocusable=true;isClickable=true;id=View.generateViewId();background=focusBg();contentDescription="Profile ${p.name}";setOnClickListener{selectProfile(p)};styleFocus(this)}
+            val avatar=text(p.name.take(1).uppercase(java.util.Locale.ROOT),38f,true).apply{gravity=Gravity.CENTER;background=rounded(colors[Math.floorMod(p.color,colors.size)],20);setTextColor(Color.WHITE)};card.add(avatar,86,86,6);card.add(text(p.name,17f,true).apply{gravity=Gravity.CENTER;maxLines=1},124,34,2);rr.add(card,136,148,6)}
+        if(store.profiles().size<8)rr.add(button(tr("+ Profile","+ Profil","+ Profil")){editName(null)},136,148,6)
         val hs=HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(rr)};base.add(hs,-1);base.add(text(tr("Separate watch history and lists for everyone.","Eigene Merkliste und Verlauf für jedes Profil.","Her profil için ayrı liste ve geçmiş."),14f).apply{gravity=Gravity.CENTER});setContentView(base);immersive();rr.getChildAt(0)?.requestFocus()}
     private fun editName(p:Profile?){
-        val input=EditText(this).apply{setSingleLine(true);hint="Name";setText(p?.name ?: "");setTextColor(Color.WHITE)}
-        SignatureDialog.show(this,if(p==null)"New profile" else "Edit profile",choices=listOf(SignatureDialog.Choice("Save"){
-            val name=input.text.toString().trim();if(name.isBlank()){SignatureDialog.show(this,"Enter a name",choices=listOf(SignatureDialog.Choice("Try again"){editName(p)}));return@Choice}
-            if(p==null){profile=store.addProfile(name);page="Home";render()}else{store.editProfile(p,name,p.language);profile=store.profiles().first{it.id==p.id};render()}
-        }),cancel="Cancel",content=input)
+        TvKeyboard.show(this,if(p==null)"New profile" else "Edit profile",p?.name.orEmpty(),30,"Save"){name->
+            if(name.isBlank()){SignatureDialog.show(this,"Enter a name",choices=listOf(SignatureDialog.Choice("Try again"){editName(p)}))}
+            else if(p==null&&store.profiles().size<8)selectProfile(store.addProfile(name))
+            else if(p!=null&&store.profiles().any{it.id==p.id}){store.editProfile(p,name,p.language);profile=store.profiles().first{it.id==p.id};render()}
+        }
     }
     private fun refresh(redraw:Boolean=true){val current=++generation;loading=true;status="";if(redraw&&profile!=null)render();val sources=store.sources();io.execute{val result=mutableListOf<Title>();val errors=mutableListOf<String>();sources.forEach{s->try{result+=Catalog.fetch(s)}catch(e:Exception){errors+="${s.name}: ${if(Network.gate.remaining(s.url)>0) "cooldown" else "unavailable"}"}};main.post{if(current!=generation||isFinishing||isDestroyed)return@post;loaded=result;loading=false;status=errors.joinToString(" • ");if(profile!=null&&selected==null&&page!="ModuleSearch")render()}}}
     private fun nav(base:LinearLayout,side:Boolean){
@@ -158,7 +188,7 @@ class MainActivity : Activity() {
         if(side){nodes.zipWithNext().forEach{(x,y)->x.nextFocusDownId=y.id;y.nextFocusUpId=x.id};base.add(ScrollView(this).apply{isVerticalScrollBarEnabled=false;isFocusable=false;descendantFocusability=ViewGroup.FOCUS_AFTER_DESCENDANTS;addView(bar)},142,-1,0)}
         else base.add(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(bar)},-1,58,0)
     }
-    private fun render(){val p=profile?:return;val oldTag=currentFocus?.tag as? String;val oldPage=renderedPage;val oldScroll=activeScroll?.scrollY?:0;renderedPage=page;searchResultsBody=null;Themes.select(store.theme(p.id),store.rgb(p.id));val base=root();val side=store.sideNavigation(p.id);if(side)base.orientation=LinearLayout.HORIZONTAL;nav(base,side);val body=col().apply{descendantFocusability=ViewGroup.FOCUS_AFTER_DESCENDANTS};val scroll=ScrollView(this).apply{isFillViewport=true;isVerticalScrollBarEnabled=false;descendantFocusability=ViewGroup.FOCUS_AFTER_DESCENDANTS;isFocusable=false;addView(body)};base.addView(scroll,if(side)LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=dp(12)} else LinearLayout.LayoutParams(-1,0,1f));setContentView(base);activeScroll=scroll;immersive();if(oldPage==page)scroll.post{if(activeScroll===scroll){scroll.scrollTo(0,oldScroll);if(oldTag?.startsWith("focus:")==true)base.findViewWithTag<View>(oldTag)?.requestFocus()}}
+    private fun render(){val p=profile?:return;val oldTag=currentFocus?.tag as? String;val oldPage=renderedPage;val oldScroll=activeScroll?.scrollY?:0;renderedPage=page;searchResultsBody=null;Themes.select(store.theme(p.id),store.rgb(p.id));val base=root();val side=side(p);if(side)base.orientation=LinearLayout.HORIZONTAL;nav(base,side);val body=col().apply{descendantFocusability=ViewGroup.FOCUS_AFTER_DESCENDANTS};val scroll=ScrollView(this).apply{isFillViewport=true;isVerticalScrollBarEnabled=false;descendantFocusability=ViewGroup.FOCUS_AFTER_DESCENDANTS;isFocusable=false;addView(body)};base.addView(scroll,if(side)LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=dp(12)} else LinearLayout.LayoutParams(-1,0,1f));setContentView(base);activeScroll=scroll;immersive();if(oldPage==page)scroll.post{if(activeScroll===scroll){scroll.scrollTo(0,oldScroll);if(oldTag?.startsWith("focus:")==true)base.findViewWithTag<View>(oldTag)?.requestFocus()}}
         if(selected!=null){details(body,selected!!);return}
         if(page=="Settings"){settings(body,p);return}
         if(page=="Modules"){moduleScreen(body);return}
@@ -169,11 +199,13 @@ class MainActivity : Activity() {
         if(page=="Discovery"){discoveryScreen(body);return}
         if(page=="PublicMetadata"){publicScreen(body,p);return}
         if(page=="Insights"){insightsScreen(body,p);return}
+        if(page=="WatchPlans"){watchPlansScreen(body,p);return}
+        if(page=="UpNext"){queueScreen(body,p);return}
         if(page=="Live"){liveScreen(body,p);return}
         if(page=="Search"){body.add(button("Search Kinetiq Modules"){page="ModuleSearch";moduleHit=null;render()},-1,48);val r=row();val entry=button(query.ifBlank{"Search catalogues • OK to type"}){TvKeyboard.show(this,"Search direct catalogues",query,200,"Search"){query=it;railPage=0;render()}};r.addView(entry,LinearLayout.LayoutParams(0,dp(54),1f));r.add(button("Clear"){query="";railPage=0;render()},105,48);body.add(r);val filters=row();filters.add(button("Type: $searchKind"){SignatureDialog.show(this,"Content type",choices=listOf("all","movie","series","anime","live").map{v->SignatureDialog.Choice(v,searchKind==v){searchKind=v;railPage=0;render()}})},160,44);filters.add(button("Source: ${store.sources().firstOrNull{it.id==searchSource}?.name?:"All"}"){SignatureDialog.show(this,"Search source",choices=listOf(SignatureDialog.Choice("All sources",searchSource=="all"){searchSource="all";railPage=0;render()})+store.sources().map{v->SignatureDialog.Choice(v.name,searchSource==v.id){searchSource=v.id;railPage=0;render()}})},220,44);body.add(filters);if(query.isNotBlank())rail(body,tr("Search results","Suchergebnisse","Arama sonuçları"),loaded.filter{(it.name.contains(query,true)||it.summary.contains(query,true))&&(searchKind=="all"||it.kind==searchKind)&&(searchSource=="all"||it.source==searchSource)},true);return}
         if(loading)body.add(text(tr("Loading catalogues…","Kataloge werden geladen…","Kataloglar yükleniyor…"),16f));if(status.isNotBlank())body.add(text(status,13f).apply{setTextColor(0xffffba85.toInt())})
-        when(page){"Home"->{if(store.tvLayout(p.id)==TvDiscoveryPolicy.Layout.CINEMATIC)moduleHomeHero(body,p);val shortcuts=row();shortcuts.add(button("Anime calendar"){openPublic("airing")},-2,44);shortcuts.add(button("Discover anime"){openPublic("discover")},-2,44);shortcuts.add(button("Layout: ${store.tvLayout(p.id).label}"){chooseLayout(p)},-2,44);body.add(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(shortcuts)},-1,54,0);body.add(button("Explore provider catalogues"){cancelModuleTask();page="Discovery";discoveryKind="All";moduleHit=null;runtimeMessage="";render()},-1,46);body.add(button("Search Kinetiq Modules"){page="ModuleSearch";moduleHit=null;render()},-1,46);moduleLibrary(body,p,false);homeCatalogue(body,p);if(loaded.isEmpty()&&!loading&&moduleList.none{modules.enabled(it)}){body.add(text(tr("Your cinema starts here.","Dein Kino beginnt hier.","Sineman burada başlıyor."),36f,true));body.add(text(tr("Choose Kinetiq Modules or add an authorized video catalogue.","Wähle Kinetiq Modules oder füge einen autorisierten Videokatalog hinzu.","Kinetiq Modules seç veya yetkili bir video kataloğu ekle."),18f));body.add(button("Kinetiq Modules"){page="Modules";render()},220,50);body.add(button("Add source"){addSource()},190,50)}else if(loaded.isNotEmpty()){if(store.tvLayout(p.id)==TvDiscoveryPolicy.Layout.CINEMATIC)hero(body,loaded[0]);val cont=loaded.filter{t->t.episodes.any{e->store.progress(p.id,t.episodeKey(e))?.let{it.position>0&&!it.completed}==true}}.sortedByDescending{t->t.episodes.maxOfOrNull{e->store.progress(p.id,t.episodeKey(e))?.updated?:0}?:0};rail(body,tr("Continue watching","Weiterschauen","İzlemeye devam et"),cont);rail(body,tr("My List","Meine Liste","Listem"),loaded.filter{it.key in store.favorites(p.id)});rail(body,tr("Movies","Filme","Filmler"),loaded.filter{it.kind=="movie"});rail(body,tr("Series","Serien","Diziler"),loaded.filter{it.kind=="series"});rail(body,"Anime",loaded.filter{it.kind=="anime"});rail(body,"Live TV",loaded.filter{it.kind=="live"})}}
-            "My List"->{moduleLibrary(body,p,true);rail(body,tr("My List","Meine Liste","Listem"),loaded.filter{it.key in store.favorites(p.id)},true)}
+        when(page){"Home"->{if(cinematic(p))moduleHomeHero(body,p);val shortcuts=row();shortcuts.add(button("My Library"){openOmegaLibrary(p)},-2,44);shortcuts.add(button("Up next (${omega.queue(p.id).size})"){page="UpNext";queueOffset=0;render()},-2,44);shortcuts.add(button("Watch plans"){page="WatchPlans";plansOffset=0;render()},-2,44);shortcuts.add(button("Anime calendar"){openPublic("airing")},-2,44);shortcuts.add(button("Discover anime"){openPublic("discover")},-2,44);shortcuts.add(button("Layout: ${store.tvLayout(p.id).label}"){chooseLayout(p)},-2,44);body.add(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(shortcuts)},-1,54,0);body.add(button("Explore provider catalogues"){cancelModuleTask();page="Discovery";discoveryKind="All";moduleHit=null;runtimeMessage="";render()},-1,46);body.add(button("Search Kinetiq Modules"){page="ModuleSearch";moduleHit=null;render()},-1,46);moduleLibrary(body,p,false);homeCatalogue(body,p);if(loaded.isEmpty()&&!loading&&moduleList.none{modules.enabled(it)}){body.add(text(tr("Your cinema starts here.","Dein Kino beginnt hier.","Sineman burada başlıyor."),36f,true));body.add(text(tr("Choose Kinetiq Modules or add an authorized video catalogue.","Wähle Kinetiq Modules oder füge einen autorisierten Videokatalog hinzu.","Kinetiq Modules seç veya yetkili bir video kataloğu ekle."),18f));body.add(button("Kinetiq Modules"){page="Modules";render()},220,50);body.add(button("Add source"){addSource()},190,50)}else if(loaded.isNotEmpty()){if(cinematic(p))hero(body,loaded[0]);val cont=loaded.filter{t->t.episodes.any{e->store.progress(p.id,t.episodeKey(e))?.let{it.position>0&&!it.completed}==true}}.sortedByDescending{t->t.episodes.maxOfOrNull{e->store.progress(p.id,t.episodeKey(e))?.updated?:0}?:0};rail(body,tr("Continue watching","Weiterschauen","İzlemeye devam et"),cont);rail(body,tr("My List","Meine Liste","Listem"),loaded.filter{it.key in store.favorites(p.id)});rail(body,tr("Movies","Filme","Filmler"),loaded.filter{it.kind=="movie"});rail(body,tr("Series","Serien","Diziler"),loaded.filter{it.kind=="series"});rail(body,"Anime",loaded.filter{it.kind=="anime"});rail(body,"Live TV",loaded.filter{it.kind=="live"})}}
+            "My List"->{body.add(button("Open Compose TV library"){openOmegaLibrary(p)},-1,48);body.add(button("Up next (${omega.queue(p.id).size})"){page="UpNext";queueOffset=0;render()},-1,46);moduleLibrary(body,p,true);rail(body,tr("My List","Meine Liste","Listem"),loaded.filter{it.key in store.favorites(p.id)},true)}
             else->{if(page in listOf("Movies","Series","Anime")){val category=page;body.add(text("Explore $category",30f,true));body.add(button("Browse $category providers"){discoveryKind=category;discoverySource=null;discoveryShelves=emptyList();discoveryFeedId=null;page="Discovery";render();chooseDiscoveryProvider()},-1,50);moduleList.filter{modules.enabled(it)&&TelevisionContinuity.matchesCategory(it.category,category)}.take(12).forEach{m->body.add(button("Browse ${m.id}"){discoveryKind=category;page="Discovery";loadDiscovery(m)},-1,46)}};rail(body,page,loaded.filter{it.kind==mapOf("Movies" to "movie","Series" to "series","Anime" to "anime","Live" to "live")[page]},true)}}
     }
     private fun moduleHomeHero(body:LinearLayout,p:Profile){
@@ -181,7 +213,7 @@ class MainActivity : Activity() {
         val pinned=moduleList.firstOrNull{it.id==store.homeProvider(p.id)&&modules.enabled(it)}
         val featured=pinned?.takeIf{homeAttemptKey=="${p.id}:${it.id}:${it.digest}"}?.let{m->homeShelves.firstOrNull()?.cards?.firstOrNull()?.let{m.id to it}}
         val hit=remembered?:featured?:return
-        val item=hit.second;val m=moduleList.firstOrNull{it.id==hit.first&&modules.enabled(it)}?:return;val spec=Themes.layout();val hero=row();val info=col();info.add(text("YOUR MEDIA UNIVERSE",13f,true).apply{setTextColor(Themes.current.accent)});info.add(text(item.title,35f,true).apply{maxLines=3});info.add(text(listOf(hit.first,item.year).filter{it.isNotBlank()}.joinToString("  •  "),14f));val hasHistory=store.lastModuleEpisode(p.id,hit.first,item.id)!=null;info.add(button(if(hasHistory)"Continue watching" else "Open title"){openModule(hit)}.apply{tag="focus:home:hero"},220,52)
+        val item=hit.second;val m=moduleList.firstOrNull{it.id==hit.first&&modules.enabled(it)}?:return;val spec=Themes.layout();val hero=row();val info=col();info.add(text("YOUR MEDIA UNIVERSE",13f,true).apply{setTextColor(Themes.current.accent)});info.add(text(item.title,experience().titleSize+9f,true).apply{maxLines=3});info.add(text(listOf(hit.first,item.year).filter{it.isNotBlank()}.joinToString("  •  "),14f));val hasHistory=store.lastModuleEpisode(p.id,hit.first,item.id)!=null;info.add(button(if(hasHistory)"Continue watching" else "Open title"){openModule(hit)}.apply{tag="focus:home:hero"},220,52)
         val isAnime=m.category.contains("anime",true);val kind=if(isAnime)"anime" else "series"
         if(item.backdrop.isNotBlank()){
             val height=if(contentWidthDp()<740)210 else 255;val width=contentWidthDp().coerceIn(200,1920);val frame=FrameLayout(this)
@@ -200,7 +232,7 @@ class MainActivity : Activity() {
         val key="${p.id}:${m.id}:${m.digest}"
         if(homeAttemptKey!=key){homeShelves=emptyList();homeStatus="";if(!runtimeBusy&&!moduleBusy)body.post{if(page=="Home"&&profile?.id==p.id&&store.homeProvider(p.id)==m.id&&homeAttemptKey!=key&&!runtimeBusy&&!moduleBusy&&!isDestroyed)loadHomeCatalogue(p,m)}}
         if(homeStatus.isNotBlank())body.add(text(homeStatus,14f))
-        if(homeAttemptKey==key)homeShelves.take(6).forEach{shelf->body.add(text(shelf.title,Themes.layout().sectionSize,true));posterRow(body,m,shelf.cards,shelf.style)}
+        if(homeAttemptKey==key)homeShelves.take(if(lowMemory)4 else 6).forEach{shelf->body.add(text(shelf.title,Themes.layout().sectionSize,true));posterRow(body,m,shelf.cards.take(OmegaPolicy.cardLimit(lowMemory,wall(p))),shelf.style)}
         if(homeAttemptKey==key&&homeShelves.isNotEmpty())body.add(button("Browse full ${m.id} catalogue"){page="Discovery";discoveryKind="All";loadDiscovery(m)},-1,46)
     }
     private fun loadHomeCatalogue(p:Profile,m:ModuleCandidate){
@@ -211,19 +243,19 @@ class MainActivity : Activity() {
         }
     }
     private fun modulesAvailable(id:String)=moduleList.any{it.id==id&&modules.enabled(it)}
-    private fun hero(body:LinearLayout,t:Title){val spec=Themes.layout();val hero=row();val info=col();info.add(text("FEATURED  /  ${t.kind.uppercase()}",13f,true).apply{setTextColor(Themes.current.accent)});info.add(text(t.name,35f,true));info.add(text(t.summary.ifBlank{"Explore the catalogue"},15f).apply{maxLines=3});info.add(button(tr("View title","Ansehen","İncele")){open(t)},165,48);hero.addView(info,LinearLayout.LayoutParams(0,-2,1f));hero.add(art(t,spec.heroWidth,spec.heroHeight),spec.heroWidth,spec.heroHeight,8);body.add(hero,-1,maxOf(210,spec.heroHeight+20))}
+    private fun hero(body:LinearLayout,t:Title){val spec=Themes.layout();val hero=row();val info=col();info.add(text("FEATURED  /  ${t.kind.uppercase()}",13f,true).apply{setTextColor(Themes.current.accent)});info.add(text(t.name,experience().titleSize+9f,true));info.add(text(t.summary.ifBlank{"Explore the catalogue"},15f).apply{maxLines=3});info.add(button(tr("View title","Ansehen","İncele")){open(t)},165,48);hero.addView(info,LinearLayout.LayoutParams(0,-2,1f));hero.add(art(t,spec.heroWidth,spec.heroHeight),spec.heroWidth,spec.heroHeight,8);body.add(hero,-1,maxOf(210,spec.heroHeight+20))}
     private fun art(t:Title,w:Int,h:Int,allowMetadata:Boolean=false):ImageView=artworkLoader.view(t,dp(w),dp(h),moduleOrigins[t.source],allowMetadata)
     private fun rail(body:LinearLayout,label:String,items:List<Title>,empty:Boolean=false){
         if(items.isEmpty()&&!empty)return;val spec=Themes.layout();body.add(text(label,spec.sectionSize,true),-1,39)
         if(items.isEmpty()){body.add(text(tr("Nothing here yet.","Noch keine Inhalte.","Henüz içerik yok.")));return}
-        val wall=profile?.let{store.tvLayout(it.id)==TvDiscoveryPolicy.Layout.LIBRARY}==true;val grid=TvDiscoveryPolicy.grid(contentWidthDp());val w=if(wall)grid.width else spec.cardWidth;val h=if(wall)grid.height else spec.cardHeight
+        val wall=profile?.let{wall(it)}==true;val grid=TvDiscoveryPolicy.grid(contentWidthDp());val w=if(wall)grid.width else spec.cardWidth;val h=if(wall)grid.height else spec.cardHeight
         val visible=items.drop(if(page=="Home")0 else railPage*36).take(if(page=="Home")18 else 36)
-        val cards=visible.map{t->val card=col().apply{background=focusBg();setPadding(dp(3),dp(3),dp(3),dp(3));id=View.generateViewId();isFocusable=true;isClickable=true;contentDescription=t.name;tag="focus:direct:${t.key}";setOnClickListener{open(t)}};val image=art(t,w,h);if(wall)image.scaleType=ImageView.ScaleType.FIT_CENTER;card.add(image,w,h,0);card.add(text(t.name,if(wall)12f else 14f,true).apply{maxLines=2},w,40,2);card}
+        val cards=visible.map{t->val card=col().apply{background=focusBg();clipToOutline=true;styleFocus(this);setPadding(dp(3),dp(3),dp(3),dp(3));id=View.generateViewId();isFocusable=true;isClickable=true;contentDescription=t.name;tag="focus:direct:${t.key}";setOnClickListener{open(t)}};val image=art(t,w,h);if(wall)image.scaleType=ImageView.ScaleType.FIT_CENTER;card.add(image,w,h,0);card.add(text(t.name,if(wall)12f else 14f,true).apply{maxLines=2},w,40,2);card}
         if(wall)cardGrid(body,cards,grid.columns,w, h+54)else cards.chunked(if(page=="Home")18 else 12).forEach{chunk->val r=row();chunk.forEach{r.add(it,w+10,h+54,5)};body.add(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(r)},-1,h+65,0)}
         if(page!="Home"&&items.size>36){val nav=row();if(railPage>0)nav.add(button("Previous page"){railPage--;render()},160,45);if((railPage+1)*36<items.size)nav.add(button("Next page"){railPage++;render()},160,45);body.add(nav)}
     }
     private fun open(t:Title){selected=t;render()}
-    private fun details(body:LinearLayout,t:Title){val p=profile!!;heroDetail(body,t);val actions=row();val next=t.episodes.indexOfFirst{store.progress(p.id,t.episodeKey(it))?.let{pr->!pr.completed&&pr.position>0}==true}.takeIf{it>=0}?:t.episodes.indexOfFirst{store.progress(p.id,t.episodeKey(it))?.completed!=true}.coerceAtLeast(0);actions.add(button(tr("Play / Resume","Abspielen / Fortsetzen","Oynat / Sürdür")){play(t,next)},220,48);actions.add(button(if(t.key in store.favorites(p.id))"− My List" else "+ My List"){store.toggleFavorite(p.id,t.key);render()},150,48);actions.add(button("Back"){selected=null;render()},90,48);body.add(actions);t.episodes.forEachIndexed{i,e->val pr=store.progress(p.id,t.episodeKey(e));body.add(button(e.label+if(pr?.completed==true)"  ✓" else if(pr!=null)"  • ${pr.position/60000} min" else ""){play(t,i)},-1,48)}}
+    private fun details(body:LinearLayout,t:Title){val p=profile!!;heroDetail(body,t);val actions=row();val next=t.episodes.indexOfFirst{store.progress(p.id,t.episodeKey(it))?.let{pr->!pr.completed&&pr.position>0}==true}.takeIf{it>=0}?:t.episodes.indexOfFirst{store.progress(p.id,t.episodeKey(it))?.completed!=true}.coerceAtLeast(0);actions.add(button(tr("Play / Resume","Abspielen / Fortsetzen","Oynat / Sürdür")){play(t,next)},220,48);actions.add(button(if(t.key in store.favorites(p.id))"− My List" else "+ My List"){store.toggleFavorite(p.id,t.key);render()},150,48);actions.add(button("Back"){selected=null;render()},90,48);body.add(actions);if(t.kind!="live")body.add(button(if(omega.queued(p.id,t.source,t.id))"Remove from Up next" else "Add to Up next"){omega.toggle(p.id,t.source,t.id,t.name);render()},-1,46);t.episodes.forEachIndexed{i,e->val pr=store.progress(p.id,t.episodeKey(e));body.add(button(e.label+if(pr?.completed==true)"  ✓" else if(pr!=null)"  • ${pr.position/60000} min" else ""){play(t,i)},-1,48)}}
     private fun heroDetail(body:LinearLayout,t:Title){val r=row();r.add(art(t,240,136),240,136);val c=col();c.add(text(t.name,32f,true));c.add(text(t.summary,16f).apply{maxLines=5});c.add(text("${t.kind.uppercase()}  •  ${store.sources().firstOrNull{it.id==t.source}?.name?:"Kinetiq Modules"}",13f));r.addView(c,LinearLayout.LayoutParams(0,-2,1f));body.add(r)}
     private fun play(t:Title,i:Int){PlaybackSession.data=PlaybackSession.Data(profile!!,t,i);startActivity(Intent(this,PlaybackActivity::class.java))}
     private fun addSource(){
@@ -273,7 +305,7 @@ class MainActivity : Activity() {
         }}
     }
     private fun moduleSearchScreen(body:LinearLayout,p:Profile){
-        body.add(text("Universal module search",30f,true));val approved=moduleList.filter{modules.enabled(it)}
+        body.add(text("Universal module search",30f,true));body.add(text("Press OK on the search field to open the Kinetiq keyboard. No system keyboard required.",14f));val approved=moduleList.filter{modules.enabled(it)}
         body.add(text("${approved.size} enabled / ${moduleList.size} available modules • QuickJS • public HTTPS compatibility",15f))
         if(approved.isEmpty())body.add(text("Verify a package, then select Approve and enable module. Verification alone does not enable search.",16f))
         lateinit var input:TextView
@@ -401,7 +433,7 @@ class MainActivity : Activity() {
         }
         body.add(text("Metadata page $publicPageIndex • $count matching entries",14f));val nav=row();if(publicOffset>0)nav.add(button("Previous titles"){publicOffset-=18;render()},-2,46);if(publicOffset+18<count)nav.add(button("More titles"){publicOffset+=18;render()},-2,46);if(publicPageIndex>1)nav.add(button("Previous API page"){loadPublic(publicPageIndex-1)},-2,46);TvDiscoveryPolicy.nextPage(publicPageIndex,result.more)?.let{next->nav.add(button("Next API page"){loadPublic(next)},-2,46)};body.add(nav)
     }
-    private fun chooseLayout(p:Profile){SignatureDialog.show(this,"TV layout","Cinematic shelves or a denser poster wall. Both retain your theme and RGB Studio.",TvDiscoveryPolicy.Layout.entries.map{v->SignatureDialog.Choice(v.label,store.tvLayout(p.id)==v){store.setTvLayout(p.id,v);render()}})}
+    private fun chooseLayout(p:Profile){SignatureDialog.show(this,"TV layout","Cinematic shelves or a denser poster wall. Theme-native follows the selected experience. All modes retain RGB Studio.",TvDiscoveryPolicy.Layout.entries.map{v->SignatureDialog.Choice(v.label,store.tvLayout(p.id)==v){store.setTvLayout(p.id,v);render()}})}
     private fun contentWidthDp():Int=(resources.displayMetrics.widthPixels/resources.displayMetrics.density).toInt()-64-(if(profile?.let{store.sideNavigation(it.id)}==true)154 else 0)
     private fun cardGrid(body:LinearLayout,cards:List<View>,columns:Int,w:Int,h:Int){
         var prior:List<View> = emptyList()
@@ -409,11 +441,11 @@ class MainActivity : Activity() {
     }
     private fun posterRow(body:LinearLayout,m:ModuleCandidate,items:List<ModuleResultDecoder.Media>,style:String="poster"){
         if(items.isEmpty())return
-        val spec=Themes.layout();val wall=profile?.let{store.tvLayout(it.id)==TvDiscoveryPolicy.Layout.LIBRARY}==true;val wide=style.lowercase(java.util.Locale.ROOT) in listOf("landscape","wide","banner")
+        val spec=Themes.layout();val wall=profile?.let{wall(it)}==true;val wide=style.lowercase(java.util.Locale.ROOT) in listOf("landscape","wide","banner")
         val grid=TvDiscoveryPolicy.grid(contentWidthDp(),wide);val cardWidth=if(wall)grid.width else if(wide)220 else spec.cardWidth;val cardHeight=if(wall)grid.height else if(wide)124 else spec.cardHeight
-        val cards=items.take(18).map{item->val card=col().apply{background=focusBg();id=View.generateViewId();isFocusable=true;isClickable=true;contentDescription=item.title;tag="focus:${m.id}:${item.id}";setOnClickListener{openModule(m.id to item)}}
+        val cards=items.take(18).map{item->val card=col().apply{background=focusBg();clipToOutline=true;styleFocus(this);id=View.generateViewId();isFocusable=true;isClickable=true;contentDescription=item.title;tag="focus:${m.id}:${item.id}";setOnClickListener{openModule(m.id to item)}}
             val image=art(Title(m.id,item.id,item.title,if(m.category.contains("anime",true))"anime" else "series",item.synopsis,if(wide)item.backdrop.ifBlank{item.artwork} else item.artwork,emptyList(),"module"),cardWidth,cardHeight,true)
-            if(wall&&!wide)image.scaleType=ImageView.ScaleType.FIT_CENTER
+            if(wall&&!wide||wide&&item.backdrop.isBlank()||!wide&&cardWidth>cardHeight)image.scaleType=ImageView.ScaleType.FIT_CENTER
             card.add(image,cardWidth,cardHeight,0);card.add(text(item.title,if(wall)12f else 14f,true).apply{maxLines=2},cardWidth,if(wall)34 else 42,2)
             if(!wall)card.add(text(listOf(item.year,item.badge).filter{it.isNotBlank()}.joinToString(" • "),11f).apply{setTextColor(Themes.current.accent)},cardWidth,17,0)
             card
@@ -446,8 +478,9 @@ class MainActivity : Activity() {
         val m=liveSource
         if(m!=null&&liveChannels.isNotEmpty()){
             val entry=button(liveFilter.ifBlank{"Search channels • OK to type"}){TvKeyboard.show(this,"Search channels",liveFilter,100,"Search"){liveFilter=it;liveOffset=0;render()}};val r=row();r.addView(entry,LinearLayout.LayoutParams(0,dp(48),1f));r.add(button("Clear"){liveFilter="";liveOffset=0;render()},120,46);body.add(r)
-            body.add(button("Category: $liveCategory"){SignatureDialog.show(this,"Channel category",choices=(listOf("All","Favorites")+liveChannels.map{it.category}.distinct().sorted()).map{v->SignatureDialog.Choice(v,v==liveCategory){liveCategory=v;liveOffset=0;render()}})},-1,46)
-            val matches=liveChannels.filter{it.title.contains(liveFilter,true)&&(liveCategory=="All"||liveCategory=="Favorites"&&Policy.key(m.id,"live:${it.id}","") in store.favorites(p.id)||it.category==liveCategory)}
+            body.add(button("Category: $liveCategory"){SignatureDialog.show(this,"Channel category",choices=(listOf("All","Favorites","Recently watched")+liveChannels.map{it.category}.distinct().sorted()).map{v->SignatureDialog.Choice(v,v==liveCategory){liveCategory=v;liveOffset=0;render()}})},-1,46)
+            val recents=omega.recents(p.id).filter{it.source==m.id}.map{it.id}
+            val matches=liveChannels.filter{it.title.contains(liveFilter,true)&&when(liveCategory){"All"->true;"Favorites"->Policy.key(m.id,"live:${it.id}","") in store.favorites(p.id);"Recently watched"->it.id in recents;else->it.category==liveCategory}}.let{list->if(liveCategory=="Recently watched")list.sortedBy{recents.indexOf(it.id)}else list}
             matches.drop(liveOffset).take(24).forEach{channel->val r=row();val key=Policy.key(m.id,"live:${channel.id}","");if(channel.artwork.isNotBlank())r.add(art(Title(m.id,channel.id,channel.title,"live","",channel.artwork,emptyList(),"module"),100,56),100,56,2);r.addView(button("LIVE  •  ${channel.title}  •  ${channel.language}"){if(!runtimeBusy)resolveLive(m,channel)},LinearLayout.LayoutParams(0,dp(54),1f));r.add(button(if(key in store.favorites(p.id))"★" else "☆"){store.toggleFavorite(p.id,key);render()}.apply{contentDescription="Favorite ${channel.title}"},60,46);body.add(r)}
             val nav=row();if(liveOffset>0)nav.add(button("Previous"){liveOffset=(liveOffset-24).coerceAtLeast(0);render()},120,46);if(liveOffset+24<matches.size)nav.add(button("Next"){liveOffset+=24;render()},120,46);body.add(nav)
         }
@@ -459,7 +492,7 @@ class MainActivity : Activity() {
             val streams=if(ok&&reviewed!=null)runCatching{ModuleMedia.streams(org.json.JSONTokener(raw).nextValue(),reviewed.base,reviewed.streamHeaders)}.getOrDefault(emptyList())else emptyList()
             if(handler=="extractStreamUrl"&&!ok&&raw.contains("handler missing",true)){resolve("extractLiveEvent");return@runModule}
             runtimeBusy=false;runtimeMessage=if(streams.isNotEmpty())"${liveChannels.size} channels" else if(ok)"No compatible live stream • ${runtimeProbe.lastNetworkDiagnostic}" else raw;render()
-            if(streams.isNotEmpty()&&reviewed!=null)play(Title(m.id,c.id,c.title,"live","",c.artwork,listOf(Episode("live","Live",streams)),reviewed.base),0)
+            if(streams.isNotEmpty()&&reviewed!=null){val index=liveChannels.indexOfFirst{it.id==c.id};val t=Title(m.id,c.id,c.title,"live","",c.artwork,listOf(Episode("live","Live",streams)),reviewed.base);PlaybackSession.data=PlaybackSession.Data(profile!!,t,0,livePrevious=index>0,liveNext=index>=0&&index+1<liveChannels.size);livePlayingId=c.id;startActivityForResult(Intent(this,PlaybackActivity::class.java),703)}
         }};resolve("extractStreamUrl")
     }
     private fun moduleLibrary(body:LinearLayout,p:Profile,onlyFavorites:Boolean){
@@ -470,7 +503,7 @@ class MainActivity : Activity() {
     private fun openModule(hit:Pair<String,ModuleResultDecoder.Media>){
         cancelModuleTask();val m=moduleList.firstOrNull{it.id==hit.first&&modules.enabled(it)}
         if(m==null){SignatureDialog.show(this,"Module unavailable","Approve the currently listed package version to open this title.",emptyList());return}
-        moduleReturnPage=page.takeIf{it in listOf("ModuleSearch","Discovery","Home","My List")}?:"ModuleSearch";moduleReturnFocus=currentFocus?.tag as? String;moduleReturnScroll=activeScroll?.scrollY?:0;animeSupplement=null;tmdbSupplement=null;detailsSupplement=null;titleExtrasGeneration++;titleExtras=null;titleExtrasBusy=false;titleExtrasStatus="";episodeQuery="";titleSection="Episodes";revealedEpisodes.clear();extrasRevealed=false;episodePage=0;moduleHit=hit;moduleChapters=emptyList();page="ModuleTitle";runtimeBusy=true;runtimeMessage="Loading episodes…";val token=++moduleSearchGeneration;render()
+        moduleReturnPage=page.takeIf{it in listOf("ModuleSearch","Discovery","Home","My List","UpNext")}?:"ModuleSearch";moduleReturnFocus=currentFocus?.tag as? String;moduleReturnScroll=activeScroll?.scrollY?:0;animeSupplement=null;tmdbSupplement=null;detailsSupplement=null;titleExtrasGeneration++;titleExtras=null;titleExtrasBusy=false;titleExtrasStatus="";episodeQuery="";titleSection="Episodes";revealedEpisodes.clear();extrasRevealed=false;episodePage=0;moduleHit=hit;moduleChapters=emptyList();page="ModuleTitle";runtimeBusy=true;runtimeMessage="Loading episodes…";val token=++moduleSearchGeneration;render()
         fun loadEpisodes(){
             val refs=listOf(hit.second.href,hit.second.id).filter{it.isNotBlank()}.distinct()
             fun attempt(index:Int){runModule(m,"extractEpisodes",listOf(refs[index]),token){ok,raw,reviewed->
@@ -502,6 +535,7 @@ class MainActivity : Activity() {
         val resume=moduleChapters.getOrNull(TelevisionContinuity.resumeIndex(moduleChapters.map{it.id},store.lastModuleEpisode(p.id,hit.first,hit.second.id),{progress(it)?.completed==true},{progress(it)?.position?:0L}))
         if(resume!=null&&!runtimeBusy){val pr=progress(resume.id);val resumeLabel=if(pr!=null&&pr.position>0&&!pr.completed)"Continue • Episode ${resume.number}" else "Play • Episode ${resume.number}";info.add(button(resumeLabel){resolveModule(hit,resume)},-1,52);if(pr!=null&&!pr.completed&&pr.duration>0)info.add(text("${TelevisionContinuity.progressPercent(pr.position,pr.duration)}% watched",14f))}
         info.add(button(if(key in store.favorites(p.id))"− My List" else "+ My List"){store.rememberModule(p.id,hit.first,item);store.toggleFavorite(p.id,key);render()},-1,45)
+        info.add(button(if(omega.queued(p.id,hit.first,hit.second.id))"Remove from Up next" else "Add to Up next"){store.rememberModule(p.id,hit.first,item);omega.toggle(p.id,hit.first,hit.second.id,item.title);render()},-1,45)
         hero.addView(info,LinearLayout.LayoutParams(0,-2,1f));body.add(hero)
         body.add(text(runtimeMessage,14f));if(!runtimeBusy&&(moduleChapters.isEmpty()||runtimeMessage.startsWith("Stream extraction failed"))){body.add(button("Search other sources for this title"){publicSearch(hit.second.title,false)},-1,46);body.add(button("Source diagnostics"){showSourceLab(hit.first)},-1,46)};val tabs=row();listOf("Episodes","About","Related","Source").forEach{section->tabs.add(button(section){titleSection=section;render()}.apply{tag="focus:title:$section";if(section==titleSection)setTextColor(Themes.current.accent)},130,45)};body.add(tabs)
         if(titleSection=="About"){
@@ -598,7 +632,11 @@ class MainActivity : Activity() {
         val choices=mutableListOf<SignatureDialog.Choice>();if(ep.sub)choices+=SignatureDialog.Choice("Sub / original"){resolve("sub")};if(ep.dub)choices+=SignatureDialog.Choice("Dub"){resolve("dub")};if(choices.isEmpty())choices+=SignatureDialog.Choice("Play"){resolve("sub")};SignatureDialog.show(this,"Playback language",ep.title,choices)
     }
     @Suppress("DEPRECATION") override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
-        super.onActivityResult(requestCode,resultCode,data);if(requestCode!=701)return
+        super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==702){if(resultCode==RESULT_OK&&data!=null&&data.getStringExtra("profile")==profile?.id){val source=data.getStringExtra("source");val id=data.getStringExtra("title");if(source!=null&&id!=null)openSavedTitle(source,id)};return}
+        if(requestCode==703){val current=livePlayingId;livePlayingId=null;val step=data?.getIntExtra("channelStep",0)?:0;val m=liveSource;if(resultCode==RESULT_OK&&page=="Live"&&m!=null&&current!=null&&step in listOf(-1,1)){val index=liveChannels.indexOfFirst{it.id==current};if(index>=0)liveChannels.getOrNull(index+step)?.let{resolveLive(m,it)}};return}
+        if(requestCode==704){val snapshot=exportSnapshot;val owner=exportOwner;exportSnapshot=null;exportOwner=null;val uri=data?.data;if(resultCode==RESULT_OK&&uri!=null&&snapshot!=null&&owner==profile?.id){reportIo.execute{val ok=runCatching{contentResolver.openOutputStream(uri,"w")?.use{it.write(snapshot.toByteArray(Charsets.UTF_8))}?:error("No output")}.isSuccess;main.post{if(!isDestroyed&&!isFinishing)SignatureDialog.show(this,if(ok)"Snapshot saved" else "Snapshot not saved","Local JSON only; cloud sync is not enabled.",emptyList())}}};return}
+        if(requestCode!=701)return
         val plan=moduleContinuation;moduleContinuation=null
         if(resultCode!=RESULT_OK||plan==null||data==null||page!="ModuleTitle")return
         val step=data.getIntExtra("episodeStep",0);if(step !in listOf(-1,1))return
@@ -606,6 +644,72 @@ class MainActivity : Activity() {
         val ep=moduleChapters.getOrNull(plan.third+step)?:return
         if(plan.second=="dub"&&!ep.dub||plan.second=="sub"&&!ep.sub){resolveModule(plan.first,ep);return}
         resolveModule(plan.first,ep,plan.second,true)
+    }
+    private fun openOmegaLibrary(p:Profile){
+        val ok=runCatching{startActivityForResult(Intent(this,OmegaLibraryActivity::class.java).putExtra("profile",p.id),702)}.isSuccess
+        if(!ok)SignatureDialog.show(this,"Compose library unavailable","The classic library is still available in My List.",emptyList())
+    }
+    private fun openSavedTitle(source:String,id:String){
+        val p=profile?:return
+        val hit=store.moduleTitles(p.id).firstOrNull{it.first==source&&it.second.id==id}
+        if(hit!=null){openModule(hit);return}
+        val direct=loaded.firstOrNull{it.source==source&&it.id==id}
+        if(direct!=null)open(direct)else SignatureDialog.show(this,"Title unavailable","Refresh the original catalogue or enable its source. Kinetiq won't substitute a different title automatically.",emptyList())
+    }
+    private fun queueScreen(body:LinearLayout,p:Profile){
+        val entries=omega.queue(p.id);queueOffset=queueOffset.coerceIn(0,((entries.size-1).coerceAtLeast(0)/12)*12)
+        body.add(text("Up next",32f,true));body.add(text("${entries.size}/100 saved titles • Ordered, profile-specific watch queue. Select a title to resolve fresh playback through its original source.",15f))
+        if(entries.isEmpty())body.add(text("Add titles from their information page.",18f))
+        entries.drop(queueOffset).take(12).forEachIndexed{i,entry->
+            val line=row();line.addView(button("${queueOffset+i+1}. ${entry.title} • ${entry.source}"){openSavedTitle(entry.source,entry.id)}.apply{tag="focus:queue:${entry.key}"},LinearLayout.LayoutParams(0,dp(54),1f))
+            line.add(button("↑"){omega.move(p.id,entry.key,-1);render()}.apply{contentDescription="Move ${entry.title} earlier";isEnabled=queueOffset+i>0},50,48,2)
+            line.add(button("↓"){omega.move(p.id,entry.key,1);render()}.apply{contentDescription="Move ${entry.title} later";isEnabled=queueOffset+i<entries.lastIndex},50,48,2)
+            line.add(button("Remove"){omega.remove(p.id,entry.key);render()},92,48,2);body.add(line)
+        }
+        val nav=row();if(queueOffset>0)nav.add(button("Previous"){queueOffset-=12;render()},-2,46);if(queueOffset+12<entries.size)nav.add(button("More"){queueOffset+=12;render()},-2,46);body.add(nav)
+        body.add(button("Back to My List"){page="My List";render()},-1,46)
+    }
+    private fun watchPlansScreen(body:LinearLayout,p:Profile){
+        val plans=OmegaPolicy.plans(omega.plans(p.id),plansUpcoming,System.currentTimeMillis());plansOffset=plansOffset.coerceIn(0,((plans.size-1).coerceAtLeast(0)/12)*12)
+        body.add(text("Watch plans",32f,true));body.add(text("Plan an appointment, not a synchronized streaming room. Invitations contain no stream link.",15f))
+        val actions=row();actions.add(button("+ New plan"){editWatchPlan(p,null)},-2,48);actions.add(button(if(plansUpcoming)"Upcoming only" else "All plans"){plansUpcoming=!plansUpcoming;plansOffset=0;render()},-2,48);body.add(actions)
+        if(plans.isEmpty())body.add(text("No matching watch plans.",18f))
+        val formatter=java.time.format.DateTimeFormatter.ofPattern("EEE, dd MMM • HH:mm",java.util.Locale.getDefault()).withZone(java.time.ZoneId.systemDefault())
+        plans.drop(plansOffset).take(12).forEach{plan->
+            body.add(button("${plan.series} • Episode ${plan.episode}\n${formatter.format(java.time.Instant.ofEpochMilli(plan.start))}"){
+                SignatureDialog.show(this,"Watch plan",OmegaPolicy.invitation(plan),listOf(
+                    SignatureDialog.Choice("Search this title"){publicSearch(plan.series,false)},
+                    SignatureDialog.Choice("Edit plan"){editWatchPlan(p,plan)},
+                    SignatureDialog.Choice("Copy invitation"){val clipboard=getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager;clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Kinetiq invitation",OmegaPolicy.invitation(plan)));SignatureDialog.show(this,"Invitation copied",choices=emptyList())},
+                    SignatureDialog.Choice("Share invitation"){if(!runCatching{startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,OmegaPolicy.invitation(plan)),"Share watch plan"))}.isSuccess)SignatureDialog.show(this,"No share application","Use Copy invitation instead.",emptyList())},
+                    SignatureDialog.Choice("Delete plan"){SignatureDialog.show(this,"Delete this watch plan?",choices=listOf(SignatureDialog.Choice("Delete"){omega.removePlan(p.id,plan.id);render()}),cancel="Cancel")}
+                ))
+            },-1,68)
+        }
+        val nav=row();if(plansOffset>0)nav.add(button("Previous"){plansOffset-=12;render()},-2,46);if(plansOffset+12<plans.size)nav.add(button("More"){plansOffset+=12;render()},-2,46);body.add(nav)
+    }
+    private fun editWatchPlan(p:Profile,old:OmegaPolicy.Plan?){
+        var title=old?.series.orEmpty();var episode=old?.episode?:"1";var note=old?.note.orEmpty();var start=old?.start?:System.currentTimeMillis()+3600000L
+        val zone=java.time.ZoneId.systemDefault();val format=java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm",java.util.Locale.ROOT).withResolverStyle(java.time.format.ResolverStyle.STRICT)
+        fun editor(){if(isFinishing||isDestroyed||profile?.id!=p.id)return
+            val date=format.format(java.time.Instant.ofEpochMilli(start).atZone(zone));SignatureDialog.show(this,if(old==null)"New watch plan" else "Edit watch plan","Local time: ${zone.id}",listOf(
+                SignatureDialog.Choice("Title: ${title.ifBlank{"Enter title"}}"){TvKeyboard.show(this,"Title",title,160,"Apply"){title=it;editor()}},
+                SignatureDialog.Choice("Episode: $episode"){TvKeyboard.show(this,"Episode or part",episode,100,"Apply"){episode=it;editor()}},
+                SignatureDialog.Choice("Start: $date"){TvKeyboard.show(this,"Date YYYY-MM-DD HH:mm",date,16,"Apply"){val local=runCatching{java.time.LocalDateTime.parse(it,format)}.getOrNull();val offsets=local?.let{value->zone.rules.getValidOffsets(value)};val resolved=if(local!=null&&offsets?.size==1)local.atOffset(offsets.first()).toInstant().toEpochMilli()else null;if(resolved!=null&&resolved in 0..4102444800000L){start=resolved;editor()}else SignatureDialog.show(this,"Invalid or ambiguous time","Use YYYY-MM-DD HH:mm and a valid local time.",listOf(SignatureDialog.Choice("Try again"){editor()}))}},
+                SignatureDialog.Choice("In one hour"){start=System.currentTimeMillis()+3600000L;editor()},
+                SignatureDialog.Choice("Note: ${note.ifBlank{"Optional"}.take(60)}"){TvKeyboard.show(this,"Optional note",note,200,"Apply"){note=it;editor()}},
+                SignatureDialog.Choice("Save plan"){if(omega.savePlan(p.id,title,episode,start,note,old)){plansOffset=0;render()}else SignatureDialog.show(this,"Plan not saved","Enter a title and episode.",listOf(SignatureDialog.Choice("Edit"){editor()}))}
+            ),"Cancel")
+        };editor()
+    }
+    private fun exportNexus(p:Profile){
+        if(exportSnapshot!=null)return
+        val snapshot=store.localNexusSnapshot(p.id);val bytes=snapshot.toByteArray(Charsets.UTF_8).size
+        SignatureDialog.show(this,"Local Nexus snapshot","Export this profile's eligible opaque source identities, favorite changes and viewing progress as a private JSON file ($bytes bytes). URL-like IDs are omitted. No token, media or credential stores are read. This is a local snapshot, not an iOS import file or cloud synchronization.",listOf(SignatureDialog.Choice("Choose save location"){
+            exportSnapshot=snapshot;exportOwner=p.id
+            val ok=runCatching{startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE,"Kinetiq-Nexus-snapshot.json"),704)}.isSuccess
+            if(!ok){exportSnapshot=null;exportOwner=null;SignatureDialog.show(this,"No file picker","This Fire OS installation has no compatible document provider. Your data remains local and unchanged.",emptyList())}
+        }),"Cancel")
     }
     private fun playerPreferences(body:LinearLayout,p:Profile){
         body.add(text("Signature Player",24f,true))
@@ -620,9 +724,67 @@ class MainActivity : Activity() {
     private fun insightsScreen(body:LinearLayout,p:Profile){
         val summary=store.viewingSummary(p.id);body.add(text("Viewing Insights",32f,true));body.add(text("${p.name} • Local profile ledger",16f));val stats=row();listOf("Started" to summary.started,"Completed" to summary.completed,"In progress" to summary.inProgress,"Favorites" to summary.favorites).forEach{(label,n)->val c=col();c.background=rounded(panel);c.setPadding(dp(12),dp(12),dp(12),dp(12));c.add(text(n.toString(),32f,true).apply{setTextColor(Themes.current.accent)});c.add(text(label,14f));stats.addView(c,LinearLayout.LayoutParams(0,dp(90),1f).apply{setMargins(dp(4),dp(4),dp(4),dp(4))})};body.add(stats);body.add(text("Counts reflect recorded episode progress, not total time spent watching. Incognito sessions are excluded.",14f));body.add(button("My List"){page="My List";render()},-1,48);body.add(button("Back to settings"){page="Settings";render()},-1,48)
     }
-    private fun settings(body:LinearLayout,p:Profile){body.add(text(tr("Profile settings","Profileinstellungen","Profil ayarları"),24f,true));body.add(button("TV layout: ${store.tvLayout(p.id).label}"){chooseLayout(p)},-1,46);body.add(button("Navigation: ${if(store.sideNavigation(p.id))"Sidebar" else "Top bar"}"){store.setSideNavigation(p.id,!store.sideNavigation(p.id));render()},-1,46);body.add(button("Viewing Insights"){page="Insights";render()},-1,46);body.add(button("Spoiler Shield: ${store.spoilerDepth(p.id).label}"){SignatureDialog.show(this,"Spoiler Shield","Hide unwatched episode metadata or protect all episodes and About until revealed.",SpoilerShield.Depth.entries.map{v->SignatureDialog.Choice(v.label,store.spoilerDepth(p.id)==v){store.setSpoilerDepth(p.id,v);render()}})},-1,46);body.add(button("Update Center${if(updates.offer!=null)" • Update available" else ""}"){page="Updates";selected=null;render();updates.automaticCheck()},-1,46);body.add(button("Appearance: ${Themes.current.name}"){SignatureDialog.show(this,"Appearance","Theme palette • shared iOS theme IDs",Themes.all.map{t->SignatureDialog.Choice(t.name,Themes.current.id==t.id){chooseTheme(p,t.id)}})},-1,46);body.add(button("RGB Studio: ${if(store.rgb(p.id)!=null)"On" else "Off"}"){rgbStudio(p)},-1,46);body.add(button("Reduce motion: ${if(store.reduceMotion(p.id))"On" else "Off"}"){store.toggleMotion(p.id);render()},-1,46);body.add(button("Automatic same-episode recovery: ${if(store.autoRecovery(p.id))"On" else "Off"}"){store.toggleRecovery(p.id);render()},-1,46);body.add(button("Subtitle size: ${store.subtitleSize(p.id)}%"){SignatureDialog.show(this,"Subtitle size",choices=PlayerPersonalization.sizes.map{v->SignatureDialog.Choice("$v%",store.subtitleSize(p.id)==v){store.setSubtitleSize(p.id,v);render()}})},-1,46);body.add(button("Keep Signature branding across themes: ${if(store.keepSignature(p.id))"On" else "Off"}"){store.toggleSignature(p.id);render()},-1,46);body.add(button("Edit profile: ${p.name}"){editName(p)},-1,46);body.add(button("Language / Sprache / Dil: ${p.language}"){val langs=arrayOf("English","Deutsch","Türkçe");SignatureDialog.show(this,"Language",choices=langs.mapIndexed{i,label->SignatureDialog.Choice(label,p.language==listOf("en","de","tr")[i]){store.editProfile(p,p.name,listOf("en","de","tr")[i]);profile=store.profiles().first{it.id==p.id};render()}})},-1,46);body.add(button("Autoplay: ${if(store.autoplay(p.id))"On" else "Off"}"){store.toggleAutoplay(p.id);render()},-1,46);body.add(button("Quality: ${PlayerPersonalization.qualityLabel(store.quality(p.id))}"){SignatureDialog.show(this,"Quality preference",choices=PlayerPersonalization.qualities.map{v->SignatureDialog.Choice(PlayerPersonalization.qualityLabel(v),store.quality(p.id)==v){store.setQuality(p.id,v);render()}})},-1,46);playerPreferences(body,p);body.add(button("Automatic AniList metadata: ${if(metadataVault.autoAniList())"On" else "Off"}"){metadataVault.toggleAniList();render()},-1,46);body.add(button("TMDB metadata: ${if(metadataVault.hasToken())"Configured" else "Not configured"}"){tmdbSettings()},-1,46);body.add(button("Nexus • Local continuity status"){val (f,w)=store.syncInventory(p.id);SignatureDialog.show(this,"Kinetiq Nexus","${p.name}: $f favorites • $w progress records with portable identities. Cloud linking is not enabled. Existing local history is preserved.",emptyList())},-1,46);body.add(button("Clear watch history"){SignatureDialog.show(this,"Clear watch history","Clear only this profile’s progress?",listOf(SignatureDialog.Choice("Clear history"){store.clearHistory(p.id);render()}),"Cancel")},-1,46);body.add(button("Delete profile"){SignatureDialog.show(this,"Delete profile","Delete ${p.name} and its local history/list?",listOf(SignatureDialog.Choice("Delete profile"){store.deleteProfile(p);showProfiles()}),"Cancel")},-1,46);body.add(text("Shared sources",24f,true));body.add(button("SourceLab • Provider diagnostics"){showSourceLab()},-1,46);body.add(button("Developer reports • Send diagnostics"){openReports()},-1,46);body.add(button("Isolated runtime diagnostics"){runtimeDiagnostic()},-1,46);body.add(button("HTTPS broker diagnostic"){networkDiagnostic()},-1,46);body.add(button("Direct playback diagnostic"){SignatureDialog.show(this,"Direct playback diagnostic","Play a public Google MP4 or Apple HLS developer sample. This bypasses module extraction and does not add a catalogue or watch history.",listOf(SignatureDialog.Choice("Test MP4"){testDirect("https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4","video/mp4")},SignatureDialog.Choice("Test HLS"){testDirect("https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/bipbop_4x3_variant.m3u8","application/x-mpegURL")}),"Cancel")},-1,46);body.add(button("Kinetiq Modules • ${moduleList.size} candidates"){page="Modules";selected=null;render()},-1,46);body.add(button("+ Add catalogue"){addSource()},-1,46);body.add(button("Refresh catalogues"){refresh()},-1,46);store.sources().forEach{s->body.add(button("${s.name}  •  ${Policy.host(s.url)}"){SignatureDialog.show(this,"Remove catalogue","Remove this catalogue for all profiles?",listOf(SignatureDialog.Choice("Remove"){store.removeSource(s);refresh()}),"Cancel")},-1,46)};body.add(text("Kinetiq  •  ${updates.version} (${updates.build})  •  Fire OS 7 / API 28",14f))}
+    private fun settings(body:LinearLayout,p:Profile){
+        body.add(text("Settings • ${p.name}",32f,true))
+        val tabs=row();OmegaPolicy.Settings.entries.forEach{group->tabs.add(button(group.label){settingsGroup=group;render()}.apply{tag="focus:settings:${group.name}";if(settingsGroup==group)setTextColor(Themes.current.accent)},-2,46,3)};body.add(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(tabs)},-1,54,0)
+        body.add(text(settingsGroup.label,24f,true))
+        when(settingsGroup){
+            OmegaPolicy.Settings.EXPERIENCE->{
+                body.add(button("TV layout: ${store.tvLayout(p.id).label}"){chooseLayout(p)},-1,46)
+                body.add(button("Navigation: ${if(store.sideNavigation(p.id))"Sidebar" else "Top bar"}"){store.setSideNavigation(p.id,!store.sideNavigation(p.id));render()},-1,46)
+                body.add(button("Appearance: ${Themes.current.name}"){SignatureDialog.show(this,"Appearance","14 TV experiences • shared iOS theme IDs",Themes.all.map{t->SignatureDialog.Choice(t.name,Themes.current.id==t.id){chooseTheme(p,t.id)}})},-1,46)
+                body.add(button("RGB Studio: ${if(store.rgb(p.id)!=null)"On" else "Off"}"){rgbStudio(p)},-1,46)
+                body.add(button("Reduce motion: ${if(store.reduceMotion(p.id))"On" else "Off"}"){store.toggleMotion(p.id);render()},-1,46)
+                body.add(button("Keep Signature branding across themes: ${if(store.keepSignature(p.id))"On" else "Off"}"){store.toggleSignature(p.id);render()},-1,46)
+                body.add(button("Use theme navigation default"){store.setSideNavigation(p.id,experience().sidebar);render()},-1,46)
+                body.add(text("Theme-native layout uses distinct typography, geometry and focus styling for every theme. Cinematic and Library overrides remain available.",14f))
+            }
+            OmegaPolicy.Settings.PLAYER->{
+                body.add(button("Automatic same-episode recovery: ${if(store.autoRecovery(p.id))"On" else "Off"}"){store.toggleRecovery(p.id);render()},-1,46)
+                body.add(button("Subtitle size: ${store.subtitleSize(p.id)}%"){SignatureDialog.show(this,"Subtitle size",choices=PlayerPersonalization.sizes.map{v->SignatureDialog.Choice("$v%",store.subtitleSize(p.id)==v){store.setSubtitleSize(p.id,v);render()}})},-1,46)
+                body.add(button("Autoplay: ${if(store.autoplay(p.id))"On" else "Off"}"){store.toggleAutoplay(p.id);render()},-1,46)
+                body.add(button("Quality: ${PlayerPersonalization.qualityLabel(store.quality(p.id))}"){SignatureDialog.show(this,"Quality preference",choices=PlayerPersonalization.qualities.map{v->SignatureDialog.Choice(PlayerPersonalization.qualityLabel(v),store.quality(p.id)==v){store.setQuality(p.id,v);render()}})},-1,46)
+                playerPreferences(body,p)
+
+            }
+            OmegaPolicy.Settings.PROFILE->{
+                body.add(button("Viewing Insights"){page="Insights";render()},-1,46)
+                body.add(button("Spoiler Shield: ${store.spoilerDepth(p.id).label}"){SignatureDialog.show(this,"Spoiler Shield","Hide unwatched episode metadata or protect all episodes and About until revealed.",SpoilerShield.Depth.entries.map{v->SignatureDialog.Choice(v.label,store.spoilerDepth(p.id)==v){store.setSpoilerDepth(p.id,v);render()}})},-1,46)
+                body.add(button("Edit profile: ${p.name}"){editName(p)},-1,46)
+                body.add(button("Language / Sprache / Dil: ${p.language}"){val langs=arrayOf("English","Deutsch","Türkçe");SignatureDialog.show(this,"Language",choices=langs.mapIndexed{i,label->SignatureDialog.Choice(label,p.language==listOf("en","de","tr")[i]){store.editProfile(p,p.name,listOf("en","de","tr")[i]);profile=store.profiles().first{it.id==p.id};render()}})},-1,46)
+                body.add(button("Nexus • Local continuity status"){val (f,w)=store.syncInventory(p.id);SignatureDialog.show(this,"Kinetiq Nexus","${p.name}: $f favorites • $w progress records with portable identities. Cloud linking is not enabled. Existing local history is preserved.",emptyList())},-1,46)
+                body.add(button("Clear watch history"){SignatureDialog.show(this,"Clear watch history","Clear only this profile’s progress?",listOf(SignatureDialog.Choice("Clear history"){store.clearHistory(p.id);render()}),"Cancel")},-1,46)
+                body.add(button("Delete profile"){SignatureDialog.show(this,"Delete profile","Delete ${p.name} and its local history/list?",listOf(SignatureDialog.Choice("Delete profile"){store.deleteProfile(p);showProfiles()}),"Cancel")},-1,46)
+                body.add(button("Up next • ${omega.queue(p.id).size} titles"){page="UpNext";queueOffset=0;render()},-1,46)
+                body.add(button("Watch plans"){page="WatchPlans";plansOffset=0;render()},-1,46)
+                body.add(button("Resume last profile on launch: ${if(omega.resumeProfile())"On" else "Off"}"){omega.setResumeProfile(!omega.resumeProfile());render()},-1,46)
+                body.add(button("Export local Nexus snapshot"){exportNexus(p)},-1,46)
+                body.add(button("Clear recently watched live channels"){SignatureDialog.show(this,"Clear recent channels","Only this profile’s recent channel list.",listOf(SignatureDialog.Choice("Clear"){omega.clearRecents(p.id);render()}),"Cancel")},-1,46)
+            }
+            OmegaPolicy.Settings.SOURCES->{
+                body.add(button("Automatic AniList metadata: ${if(metadataVault.autoAniList())"On" else "Off"}"){metadataVault.toggleAniList();render()},-1,46)
+                body.add(button("TMDB metadata: ${if(metadataVault.hasToken())"Configured" else "Not configured"}"){tmdbSettings()},-1,46)
+                body.add(button("Kinetiq Modules • ${moduleList.size} candidates"){page="Modules";selected=null;render()},-1,46)
+                body.add(button("+ Add catalogue"){addSource()},-1,46)
+                body.add(button("Refresh catalogues"){refresh()},-1,46)
+                store.sources().forEach{s->body.add(button("${s.name}  •  ${Policy.host(s.url)}"){SignatureDialog.show(this,"Remove catalogue","Remove this catalogue for all profiles?",listOf(SignatureDialog.Choice("Remove"){store.removeSource(s);refresh()}),"Cancel")},-1,46)}
+
+            }
+            OmegaPolicy.Settings.SYSTEM->{
+                body.add(button("Update Center${if(updates.offer!=null)" • Update available" else ""}"){page="Updates";selected=null;render();updates.automaticCheck()},-1,46)
+                body.add(button("SourceLab • Provider diagnostics"){showSourceLab()},-1,46)
+                body.add(button("Developer reports • Send diagnostics"){openReports()},-1,46)
+                body.add(button("Isolated runtime diagnostics"){runtimeDiagnostic()},-1,46)
+                body.add(button("HTTPS broker diagnostic"){networkDiagnostic()},-1,46)
+                body.add(button("Direct playback diagnostic"){SignatureDialog.show(this,"Direct playback diagnostic","Play a public Google MP4 or Apple HLS developer sample. This bypasses module extraction and does not add a catalogue or watch history.",listOf(SignatureDialog.Choice("Test MP4"){testDirect("https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4","video/mp4")},SignatureDialog.Choice("Test HLS"){testDirect("https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/bipbop_4x3_variant.m3u8","application/x-mpegURL")}),"Cancel")},-1,46)
+                body.add(button("Memory status / trim artwork cache"){val am=getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager;val memory=android.app.ActivityManager.MemoryInfo();am.getMemoryInfo(memory);SignatureDialog.show(this,"Device memory","Available system RAM: ${memory.availMem/1048576} MiB • app memory class ${am.memoryClass} MiB\nLow-memory browsing: $lowMemory",listOf(SignatureDialog.Choice("Clear artwork RAM cache"){artworkLoader.trimMemory(true)}))},-1,46)
+            }
+        }
+        body.add(text("Kinetiq  •  ${updates.version} (${updates.build})  •  Fire OS 7 / API 28",14f))
+    }
     private fun chooseTheme(p:Profile,id:String){if(store.rgb(p.id)==null){store.setTheme(p.id,id);render();return};SignatureDialog.show(this,"RGB Studio is active","Disable RGB Studio when changing the theme?",listOf(SignatureDialog.Choice("Yes"){store.setRgb(p.id,null);store.setTheme(p.id,id);render()},SignatureDialog.Choice("No"){store.setTheme(p.id,id);render()}),"Cancel")}
-    private fun rgbStudio(p:Profile){val input=EditText(this).apply{setSingleLine(true);hint="#40C2E8";setText(String.format(java.util.Locale.ROOT,"#%06X",(store.rgb(p.id)?:Themes.current.accent) and 0xffffff));setTextColor(Color.WHITE)};SignatureDialog.show(this,"RGB Studio","Enter a six-digit hexadecimal accent color.",listOf(SignatureDialog.Choice("Apply color"){val v=input.text.toString().trim();if(v.matches(Regex("#[0-9A-Fa-f]{6}"))){store.setRgb(p.id,Color.parseColor(v));render()}else SignatureDialog.show(this,"Invalid color","Use #RRGGBB.",listOf(SignatureDialog.Choice("Try again"){rgbStudio(p)}))},SignatureDialog.Choice("Disable RGB Studio"){store.setRgb(p.id,null);render()}),"Cancel",input)}
+    private fun rgbStudio(p:Profile){SignatureDialog.show(this,"RGB Studio","Set an independent accent color. Use six hexadecimal digits.",listOf(SignatureDialog.Choice("Enter color"){TvKeyboard.show(this,"RGB hex color",String.format(java.util.Locale.ROOT,"%06X",(store.rgb(p.id)?:Themes.current.accent) and 0xffffff),6,"Apply"){v->if(v.matches(Regex("[0-9A-Fa-f]{6}"))){store.setRgb(p.id,Color.parseColor("#$v"));render()}else SignatureDialog.show(this,"Invalid color","Use six hexadecimal digits.",listOf(SignatureDialog.Choice("Try again"){rgbStudio(p)}))}},SignatureDialog.Choice("Disable RGB Studio"){store.setRgb(p.id,null);render()}),"Cancel")}
+
     private fun showSourceLab(sourceId:String?=null){
         val rows=SourceLab.snapshot().filterKeys{sourceId==null||it==sourceId}
         SignatureDialog.show(this,"Kinetiq SourceLab","Session-only diagnostics. Handler completion is not playback certification. No URLs, cookies or credentials are recorded. Select a provider for its latest stages.",rows.entries.map{(source,stages)->SignatureDialog.Choice(source){SignatureDialog.show(this,source,(stages.entries.map{(stage,result)->"$stage: $result"}+listOfNotNull(SourceLab.resolutionSummary(source))).joinToString("\n"),emptyList())}}+SignatureDialog.Choice("Send developer report"){openReports()}+SignatureDialog.Choice("Clear session diagnostics"){SourceLab.clear();showSourceLab()})
@@ -657,5 +819,5 @@ class MainActivity : Activity() {
         if(!updates.busy){body.add(button("Auto-download stable updates: ${if(updates.autoDownload)"On" else "Off"}"){updates.setAutoDownload(!updates.autoDownload);render()},-1,48);body.add(button("Check for updates"){updates.check()}.apply{tag=if(offer==null)"focus:update:primary" else "focus:update:check"},-1,48);body.add(button("Clear temporary APK"){updates.clean()},-1,48)}
         body.add(button("Updater diagnostics"){showSourceLab("updater")}.apply{tag="focus:update:diagnostics"},-1,48);body.add(button("Send developer report"){openReports()}.apply{tag="focus:update:report"},-1,48);body.add(text("Automatic foreground checks every 15 minutes. Optional automatic download; installation always requires approval. Stable releases preferred. Test updates require the same signing certificate. Fire OS asks for installation permission and confirmation. No videos are downloaded.",15f));body.add(button("Back"){page="Settings";render()},160,48)
     }
-    override fun onBackPressed(){if(profile==null){super.onBackPressed();return};if(selected!=null){selected=null;render()}else if(page=="ModuleTitle"){returnFromModuleTitle()}else if(page=="ModuleSearch"){cancelModuleTask();page=searchReturnPage?:"Home";searchReturnPage=null;render()}else if(page in listOf("Discovery","Live","PublicMetadata")){cancelModuleTask();page="Home";render()}else if(page in listOf("Modules","Updates","Reports","Insights")){page="Settings";render()}else if(page!="Home"){page="Home";render()}else showProfiles()}
+    override fun onBackPressed(){if(profile==null){super.onBackPressed();return};if(selected!=null){selected=null;render()}else if(page=="ModuleTitle"){returnFromModuleTitle()}else if(page=="ModuleSearch"){cancelModuleTask();page=searchReturnPage?:"Home";searchReturnPage=null;render()}else if(page in listOf("Discovery","Live","PublicMetadata")){cancelModuleTask();page="Home";render()}else if(page in listOf("Modules","Updates","Reports","Insights","WatchPlans","UpNext")){page="Settings";render()}else if(page!="Home"){page="Home";render()}else showProfiles()}
 }

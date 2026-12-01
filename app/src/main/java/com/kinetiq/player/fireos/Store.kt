@@ -110,9 +110,21 @@ class Store(context: Context) {
     fun preferredAudio(p:String)=prefs.getString(pk(p,"preferredAudio"),"")?:""
     fun preferredSubtitle(p:String)=prefs.getString(pk(p,"preferredSubtitle"),"")?:""
     fun setTrackLanguage(p:String,audio:Boolean,lang:String){prefs.edit().putString(pk(p,if(audio)"preferredAudio" else "preferredSubtitle"),lang).apply()}
+    /** Explicit local export only. Keep URLs, artwork, credentials and profile names out. */
+    fun localNexusSnapshot(p:String):String {
+        val all=prefs.all;val favorites=favorites(p)
+        val identities=(favorites+all.filterKeys{it.startsWith(pk(p,"favoriteIdentity:"))}.values.filterIsInstance<String>()).filter{OmegaPolicy.portableKey(it)&&NexusIdentity.parse(it)?.episode==""}.distinct().sorted().take(400)
+        val changes=identities.map{key->JSONObject().put("key",key).put("favorite",key in favorites).put("updated",prefs.getLong(pk(p,"favoriteRevision:${sha(key)}"),0))}
+        val records=all.filterKeys{it.startsWith(pk(p,"progress:"))}.values.mapNotNull{value->runCatching{JSONObject(value as String)}.getOrNull()}.mapNotNull{j->
+            val key=j.optString("identity");val pos=j.optLong("position",-1);val dur=j.optLong("duration",-1)
+            if(!OmegaPolicy.portableKey(key)||NexusIdentity.parse(key)?.episode.isNullOrEmpty()||dur<=0||pos !in 0..dur)null
+            else JSONObject().put("key",key).put("position",pos).put("duration",dur).put("completed",j.optBoolean("completed")).put("updated",j.optLong("updated"))
+        }.sortedByDescending{it.optLong("updated")}.take(400)
+        return JSONObject().put("schema","kinetiq-fireos-nexus-snapshot-v1").put("generatedAt",System.currentTimeMillis()).put("historyResetAt",prefs.getLong(pk(p,"historyResetAt"),0)).put("favorites",JSONArray(changes)).put("progress",JSONArray(records)).toString()
+    }
     fun clearHistory(p: String) { val e=prefs.edit(); prefs.all.keys.filter { it.startsWith(pk(p,"progress:"))||it.startsWith(pk(p,"lastModuleEpisode:")) }.forEach { e.remove(it) }; e.putLong(pk(p,"historyResetAt"),System.currentTimeMillis()).apply() }
 }
 object PlaybackSession {
-    data class Data(val profile: Profile,val title: Title,val episodeIndex: Int,val modulePrevious:Boolean=false,val moduleNext:Boolean=false,val completedInSession:Int=0,val moduleLanguage:String="")
+    data class Data(val profile: Profile,val title: Title,val episodeIndex: Int,val modulePrevious:Boolean=false,val moduleNext:Boolean=false,val completedInSession:Int=0,val moduleLanguage:String="",val livePrevious:Boolean=false,val liveNext:Boolean=false)
     var data: Data? = null
 }

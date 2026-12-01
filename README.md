@@ -60,3 +60,7 @@ Cumulative TV Discovery: Cinematic and Library wall layouts, optional side navig
 
 ### AURORA PARITY IV — 0.9.5
 Use OK on the Universal Search field to open Kinetiq's own D-pad keyboard; type with its keys and select Search. The system IME is not required for title search or the updated catalogue filters. See `docs/PARITY_04_COMPATIBILITY.md` for compatibility and recovery changes, validation and limits. Install using the existing signed OTA workflow; no new secrets or support configuration.
+
+### OMEGA 1.0.0 source candidate
+
+Read [OMEGA handoff](docs/OMEGA_HANDOFF.md) for the new TV library preview, themes, watch plans, queue, player/live controls, memory improvements, local Nexus snapshot, installation and open work. This is a cumulative source update, not a device-certified APK.

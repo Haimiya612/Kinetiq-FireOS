@@ -5,13 +5,14 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="true" />
     <application android:label="Kinetiq" android:icon="@drawable/kinetiq_icon" android:banner="@drawable/tv_banner" android:theme="@style/AppTheme" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true">
-        <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize">
+        <activity android:name=".MainActivity" android:theme="@style/LaunchTheme" android:exported="true" android:screenOrientation="landscape" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.updates" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" /></provider>
         <receiver android:name=".UpdateInstallReceiver" android:exported="false" />
         <service android:name=".RuntimeService" android:exported="false" android:isolatedProcess="true" />
         <service android:name=".RuntimeSearchService" android:process=":search_runtime" android:exported="false" android:isolatedProcess="true" />
+        <activity android:name=".OmegaLibraryActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".PlaybackActivity" android:exported="false" android:screenOrientation="landscape" />
     </application>
 </manifest>
