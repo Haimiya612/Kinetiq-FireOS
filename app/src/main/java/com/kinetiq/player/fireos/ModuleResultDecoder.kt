@@ -10,7 +10,7 @@ import java.net.URI
 object ModuleResultDecoder {
     data class Media(val id:String,val title:String,val href:String,val artwork:String,val synopsis:String,val badge:String="",val year:String="",val backdrop:String="")
     data class Chapter(val id:String,val number:String,val href:String,val title:String,val artwork:String,val synopsis:String,val sub:Boolean,val dub:Boolean)
-    private val wrappers=listOf("results","items","episodes","data","anime","list","entries","records","result","payload","response","searchResults","search_results","titles","media","content","nodes","edges","episodeList","episode_list","chapterList")
+    private val wrappers=listOf("results","items","episodes","data","anime","list","entries","records","result","payload","response","searchResults","search_results","titles","media","content","nodes","edges","episodeList","episode_list","chapterList","cards")
     private fun items(value:Any?,depth:Int=0):List<JSONObject>{
         if(depth>6)return emptyList()
         return when(value){
@@ -35,8 +35,8 @@ object ModuleResultDecoder {
     }
     fun search(raw:Any?,base:String,max:Int):List<Media> = items(raw).mapNotNull{j->
         val name=j.first("title","name","label","animeTitle","anime_title","seriesTitle","series_title","displayTitle")
-        val href=j.first("href","url","link","detailUrl","detailURL","detail_url","animeUrl","anime_url","permalink","id","animeId","seriesId")
-        if(name.isBlank()||href.isBlank()||href.length>8192)return@mapNotNull null
+        val href=j.first("href","url","link","detailUrl","detailURL","detail_url","animeUrl","anime_url","permalink","id","animeId","anime_id","seriesId","series_id","mediaId")
+        if(name.isBlank()||href.isBlank()||href.length>8192||href.any{it.isISOControl()})return@mapNotNull null
         val id=j.first("id","animeId","anime_id","seriesId","series_id","mediaId").ifBlank{href}
         Media(id,name.take(240),href,artwork(j,base,listOf("posterHighRes","coverImage","posterImage","posterUrl","posterURL","poster_url","poster","coverUrl","coverURL","cover_url","cover","artwork","imageUrl","imageURL","image_url","image","thumbnailUrl","thumbnailURL","thumbnail")),j.first("description","synopsis","summary","overview").take(3500),if(listOf("streamCached","fast","isFast","cached").any{j.optBoolean(it,false)})"FAST" else if(j.optBoolean("isMovie",false))"Movie" else "",j.first("year","releaseYear").take(12),artwork(j,base,listOf("backdropUrl","backdropURL","backdrop","bannerImage","bannerUrl","landscapeImage","fanart")))
     }.distinctBy{it.id}.take(max.coerceIn(1,100))

@@ -57,3 +57,6 @@ Includes PARITY I plus profile Quick Deck editor, additional remote player actio
 
 ### AURORA PARITY III — 0.9.0
 Cumulative TV Discovery: Cinematic and Library wall layouts, optional side navigation, approved provider Home shelves, actual provider backdrop support, Anime Calendar (14-day schedule and premieres), trending/genre discovery, optional favorite filtering and explicit module search handoff. Title Space now offers on-demand AniList-related anime, recommendations and external trailer links. No new workflow or signing secrets; keep the existing Support Worker. See `docs/PARITY_03_TV_DISCOVERY.md` for exact port scope and unverified items.
+
+### AURORA PARITY IV — 0.9.5
+Use OK on the Universal Search field to open Kinetiq's own D-pad keyboard; type with its keys and select Search. The system IME is not required for title search or the updated catalogue filters. See `docs/PARITY_04_COMPATIBILITY.md` for compatibility and recovery changes, validation and limits. Install using the existing signed OTA workflow; no new secrets or support configuration.

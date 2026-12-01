@@ -46,3 +46,6 @@
 
 ## PARITY III 0.9.0
 69 new Kotlin portable policy checks, 25 PARITY I checks, 36 PARITY II checks, 21 existing Node bridge fixture assertions passed. 61 Kotlin/Kotlin Gradle files PSI parsed without syntax errors. Four new JUnit methods await GitHub CI. No Android SDK or Gradle integration run locally; no live metadata, APK, device or OTA validation implied. Preserve the 653-row reference ledger and existing workflow/signing/support relay. See PARITY_03_TV_DISCOVERY.md.
+
+### PARITY IV (0.9.5)
+Local: 104 portable policy assertions, prior 69/36/25 portable assertions, 21 JS fixtures, 66 Kotlin/Gradle syntax parses. Six new Android/JUnit tests await GitHub Actions. No Android SDK/Gradle toolchain or real device here; dependency download unavailable. Exact AniWorld failure and remote keyboard acceptance remain unverified.
