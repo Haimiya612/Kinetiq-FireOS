@@ -129,3 +129,7 @@ Cumulative implementation based on PARITY IV. See `OMEGA_HANDOFF.md` for feature
 ## AURORA OMEGA OTA — 1.0.1 candidate
 
 Cumulative over OMEGA 1.0.0. See `OMEGA_OTA_HANDOFF.md`. Fire OS 7 uses a foreground installer first, session fallback, per-app permission guidance, bounded download progress, restart-resistant private APK and verified stable metadata, exact identity checks on both routes, Android 9 signer metadata fallback, and allowlisted updater-stage persistence. Actual cause of reported OTA failure is not established; installation is not device-certified. Existing feed, workflow, signing identity, Developer Reports schema, module runtime and 653-row ledger remain unchanged.
+
+## AURORA INFINITY I — 1.1.0 (Library × Discovery × TV Input)
+
+Cumulative over published OMEGA OTA 1.0.1. INFINITY is a programme name, not a declaration of full iOS parity. New source candidate expands the Compose TV library, exact-source collections, iOS TITAN title ranking and private Viewing Insights. Structured discovery filters adapt the iOS Smart Discovery contract without adding AI. All text entry screens use Kinetiq's own remote keyboard; credential entry is masked and secure-window flagged. Existing runtime, provider approval, signer, OTA logic and report schema retained. See INFINITY_I_HANDOFF.md for validation and limitations. Full Compose migration, cloud Nexus pairing/sync, complete 14 visual experiences, AniWorld compatibility and hardware updater/keyboard acceptance remain open.

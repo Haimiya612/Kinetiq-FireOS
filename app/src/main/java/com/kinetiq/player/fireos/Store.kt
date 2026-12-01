@@ -52,6 +52,22 @@ class Store(context: Context) {
     fun spoilerDepth(p:String)=SpoilerShield.Depth.entries.getOrElse(prefs.getInt(pk(p,"spoilerDepth"),0)){SpoilerShield.Depth.OFF}
     fun setSpoilerDepth(p:String,depth:SpoilerShield.Depth){prefs.edit().putInt(pk(p,"spoilerDepth"),depth.ordinal).apply()}
     data class ViewingSummary(val started:Int,val completed:Int,val inProgress:Int,val favorites:Int)
+    /** One scan of the profile ledger; never infers progress across source identities. */
+    fun titleProgress(p:String):Map<String,Progress> {
+        val latest=mutableMapOf<String,Progress>()
+        prefs.all.filterKeys{it.startsWith(pk(p,"progress:"))}.values.forEach{v->
+            val j=runCatching{JSONObject(v as String)}.getOrNull()?:return@forEach
+            val id=NexusIdentity.parse(j.optString("identity"))?:return@forEach
+            if(id.episode.isBlank())return@forEach
+            val record=Progress(j.optLong("position",-1),j.optLong("duration",-1),j.optBoolean("completed"),j.optLong("updated"))
+            if(record.duration<=0||record.position !in 0..record.duration)return@forEach
+            val key=Policy.key(id.source,id.title,"")
+            if((latest[key]?.updated?:-1)<record.updated)latest[key]=record
+        }
+        return latest
+    }
+    fun favoriteSources(p:String):List<Pair<String,Int>> = favorites(p).mapNotNull{NexusIdentity.parse(it)?.source}.groupingBy{it}.eachCount().toList().sortedWith(compareByDescending<Pair<String,Int>>{it.second}.thenBy{it.first})
+    fun sceneCount(p:String):Int = prefs.all.filterKeys{it.startsWith(pk(p,"scenes:"))}.values.sumOf{v->runCatching{JSONArray(v as String).objects(30).count{ScenePolicy.valid(it.optLong("position"),it.optLong("duration"))}}.getOrDefault(0)}
     fun viewingSummary(p:String):ViewingSummary {
         val records=prefs.all.filterKeys{it.startsWith(pk(p,"progress:"))}.values.mapNotNull{v->runCatching{JSONObject(v as String)}.getOrNull()}
         val completed=records.count{it.optBoolean("completed",false)}

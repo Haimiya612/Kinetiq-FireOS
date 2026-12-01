@@ -68,3 +68,6 @@ Read [OMEGA handoff](docs/OMEGA_HANDOFF.md) for the new TV library preview, them
 
 ### OMEGA OTA 1.0.1
 Cumulative over OMEGA. See `docs/OMEGA_OTA_HANDOFF.md` for the new Fire OS 7 installer, permission guidance and update recovery. Existing permanent signing and Support Worker configuration unchanged. Hardware OTA acceptance remains pending.
+
+### INFINITY I 1.1.0 source candidate
+Includes OMEGA OTA 1.0.1. See [INFINITY I handoff](docs/INFINITY_I_HANDOFF.md) for the expanded TV library, collections, search, discovery, TV keyboard and playback changes. Upload the complete cumulative ZIP to the existing GitHub workflow; no changes to signing, workflow or Support Worker required.

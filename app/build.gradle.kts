@@ -8,7 +8,7 @@ android {
         minSdk = 28
         targetSdk = 35
         versionCode = (System.getenv("KINETIQ_BUILD_NUMBER") ?: "1").toInt()
-        versionName = "1.0.1"
+        versionName = "1.1.0"
     }
     val keyFile = System.getenv("KINETIQ_KEYSTORE_PATH")
     if (!keyFile.isNullOrBlank()) {

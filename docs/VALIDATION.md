@@ -53,3 +53,6 @@ Local: 104 portable policy assertions, prior 69/36/25 portable assertions, 21 JS
 ## OMEGA 1.0.0 local validation
 
 203 new pure Kotlin assertions passed; nine existing portable suites passed; both bridge JavaScript fixtures (21 assertions) passed in Node. 71 Kotlin/Gradle files parsed without errors. Four OMEGA JUnit tests added, pending CI. Android compilation/lint, native runtime and device acceptance not performed locally (no Android SDK/Gradle or Maven access). See OMEGA_HANDOFF.md. 
+
+## INFINITY I 1.1.0
+175 new portable Kotlin assertions, 529 earlier portable assertions across 11 suites, 21 existing Node fixtures; 78 Kotlin/Gradle source files PSI parsed without syntax errors. Five new Android JUnit methods supplied, not executed locally. Exact source baseline and ledger checks, ZIP/XML/JSON integrity. No Android SDK/Gradle/JNI compilation or live API/device testing performed. Existing OTA and signing preserved. See INFINITY_I_HANDOFF.md.
