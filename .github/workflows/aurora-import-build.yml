@@ -298,6 +298,37 @@ jobs:
           fi
           echo "url=https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$APK_FILENAME" >> "$GITHUB_OUTPUT"
           echo "release=https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_OUTPUT"
+      - name: Publish compact stable update feed
+        if: steps.publish.outcome == 'success' && steps.apk.outputs.signed == 'true'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ steps.commit.outputs.sha }}
+          VERSION_NAME: ${{ steps.apk.outputs.version }}
+          APK_SHA256: ${{ steps.apk.outputs.sha256 }}
+          APK_CERT: ${{ steps.apk.outputs.certificate }}
+          APK_BYTES: ${{ steps.apk.outputs.bytes }}
+          APK_URL: ${{ steps.publish.outputs.url }}
+        run: |
+          set -euo pipefail
+          branch=kinetiq-updates
+          if [[ -z "$(git ls-remote origin refs/heads/$branch)" ]]; then
+            git push origin "$SOURCE_SHA:refs/heads/$branch"
+          fi
+          # Dedicated branch survives future source ZIP imports. The public file contains no secrets.
+          path="repos/$GITHUB_REPOSITORY/contents/update.json"
+          old=$(gh api "$path?ref=$branch" --jq .sha 2>/dev/null || true)
+          python3 - "$old" "$branch" <<'PY'
+          import os, json, base64, sys
+          e=os.environ
+          manifest=dict(schema=1,version=e['VERSION_NAME'],build=int(e['KINETIQ_BUILD_NUMBER']),url=e['APK_URL'],bytes=int(e['APK_BYTES']),sha256=e['APK_SHA256'].lower(),certificate=e['APK_CERT'].lower())
+          body=dict(message='Publish verified Kinetiq stable update feed',branch=sys.argv[2],content=base64.b64encode(json.dumps(manifest,separators=(',',':')).encode()).decode())
+          if sys.argv[1]: body['sha']=sys.argv[1]
+          with open(os.path.join(e['RUNNER_TEMP'],'update-feed-request.json'),'w') as f: json.dump(body,f)
+          PY
+          gh api --method PUT "$path" --input "$RUNNER_TEMP/update-feed-request.json" >/dev/null
+          echo 'Compact update feed published.'
       - name: Kinetiq build summary
         if: always() && steps.apk.outcome == 'success'
         shell: bash
