@@ -48,3 +48,12 @@ See `docs/HORIZON_II_HANDOFF.md`. Existing signing identity and QUANTUM workflow
 
 ### HORIZON II.1 0.7.2 — OTA and Developer Reports
 The permanent signing key, APK identity and existing release format remain unchanged. Install this cumulative snapshot with the matching separately supplied `aurora-import-build.yml`. The workflow publishes a small stable manifest on the `kinetiq-updates` branch after successful signed APK publication; GitHub API discovery remains a fallback. No new signing secrets. If the installed older updater cannot install 0.7.2, use the direct stable APK with Downloader without uninstalling the old permanently signed app. The next newer release is needed for a real in-app OTA test. See `docs/HORIZON_II_SUPPORT_HANDOFF.md` for diagnostics, report consent and relay deployment.
+
+### AURORA PARITY I — 0.8.0
+TV-adapted Title Space, profile Spoiler Shield, episode filter, Scene Memory, Viewing Insights and module-backed category navigation. See `docs/PARITY_01_SWIFT_KOTLIN.md` for source mapping and limits. Install using the existing signed OTA/Importer flow. No additional backend setup.
+
+### AURORA PARITY II — 0.8.1
+Includes PARITY I plus profile Quick Deck editor, additional remote player actions, SubStudio appearance, persistent speed/aspect and quality, bounded seeking, same-episode track continuity and real playback information. See `docs/PARITY_02_SIGNATURE_PLAYER.md`. Use the existing importer/workflow; no new signing or Cloudflare setup. Device acceptance remains pending.
+
+### AURORA PARITY III — 0.9.0
+Cumulative TV Discovery: Cinematic and Library wall layouts, optional side navigation, approved provider Home shelves, actual provider backdrop support, Anime Calendar (14-day schedule and premieres), trending/genre discovery, optional favorite filtering and explicit module search handoff. Title Space now offers on-demand AniList-related anime, recommendations and external trailer links. No new workflow or signing secrets; keep the existing Support Worker. See `docs/PARITY_03_TV_DISCOVERY.md` for exact port scope and unverified items.

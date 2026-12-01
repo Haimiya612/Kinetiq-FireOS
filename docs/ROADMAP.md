@@ -107,3 +107,13 @@ Based on user-verified Anikage catalogue, episode artwork/name and SUB playback 
 - [ ] Build/lint/unit tests and physical same-certificate OTA acceptance on next newer release. Diagnose precise previous OTA failure from device evidence.
 - [ ] Deploy private report relay, test configuration and actual upload/read/delete/expiry; then certify on device.
 - [ ] Retain Anikage reference playback and complete previous HORIZON II navigation, artwork, AniWorld and SourceLab device acceptance. All prior plans and original iOS requirement ledger retained.
+
+## AURORA PARITY I (0.8.0) — iOS behavior, TV-native experience
+
+See `PARITY_01_SWIFT_KOTLIN.md` for source-specific mapping against the supplied iOS TITAN 01Q snapshot, changed feature behavior and remaining tasks. This is an incremental parity checkpoint, not a complete port. Title Space, Spoiler Shield, episode filtering, same-episode scene memory, viewing insights, provider-backed category pages, home feature and source-owned shelf styling are implemented in source. Preserve existing HORIZON runtime, signed OTA and Cloudflare diagnostic infrastructure; no new manual configuration. AniWorld remains unresolved and does not block forward development. The original requirement ledger remains intact.
+
+## AURORA PARITY II (0.8.1) — Signature Player personalization
+See `PARITY_02_SIGNATURE_PLAYER.md` for source mapping and limits. Cumulative over PARITY I. Profile Quick Deck, persistent speed/aspect/quality, expanded subtitle appearance, bounded seek/undo, same-episode track restoration and playback information implemented in source. Remaining iOS player actions, simultaneous multilingual SubStudio, timing tools and complete device acceptance remain open. No runtime, signing, support relay or original 653-row ledger changes. Continue with PARITY III discovery and calendar, while keeping playback regressions prioritized.
+
+## AURORA PARITY III (0.9.0) — TV discovery and layout
+See `PARITY_03_TV_DISCOVERY.md`. Profile-specific Cinematic and Library wall, optional sidebar, approved Home provider shelves, provider backdrops, public AniList calendar/premieres/trending/genre browsing, exact-title favorite filters, explicit search handoff, and on-demand related anime/recommendations/YouTube trailer metadata. Existing playback and permanent signing infrastructure unchanged. Full Compose TV migration, remaining metadata/Compass/notification parity, cross-provider compatibility, NEXUS, MOTIONVERSE and IDENTITY REBORN remain open. No manual testing requirement beyond normal use and diagnostic reporting; CI remains mandatory before publication.

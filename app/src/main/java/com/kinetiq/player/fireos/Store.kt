@@ -33,12 +33,37 @@ class Store(context: Context) {
     }
     fun rememberModule(p:String,source:String,item:ModuleResultDecoder.Media){
         val key=pk(p,"moduleTitles");val items=arr(key).objects(200).filterNot{it.optString("source")==source&&it.optString("id")==item.id}.take(199)
-        val record=JSONObject().put("source",source).put("id",item.id).put("title",item.title).put("href",item.href).put("synopsis",item.synopsis).put("artwork",item.artwork.takeIf{Policy.https(it)!=null&&java.net.URI(it).rawQuery==null}.orEmpty())
+        val record=JSONObject().put("source",source).put("id",item.id).put("title",item.title).put("href",item.href).put("synopsis",item.synopsis).put("badge",item.badge).put("year",item.year).put("backdrop",item.backdrop.takeIf{Policy.https(it)!=null&&java.net.URI(it).rawQuery==null}.orEmpty()).put("artwork",item.artwork.takeIf{Policy.https(it)!=null&&java.net.URI(it).rawQuery==null}.orEmpty())
         prefs.edit().putString(key,JSONArray(listOf(record)+items).toString()).apply()
     }
-    fun moduleTitles(p:String):List<Pair<String,ModuleResultDecoder.Media>> = arr(pk(p,"moduleTitles")).objects(200).mapNotNull{j->runCatching{j.getString("source") to ModuleResultDecoder.Media(j.getString("id"),j.getString("title"),j.getString("href"),j.optString("artwork"),j.optString("synopsis"))}.getOrNull()}
+    fun moduleTitles(p:String):List<Pair<String,ModuleResultDecoder.Media>> = arr(pk(p,"moduleTitles")).objects(200).mapNotNull{j->runCatching{j.getString("source") to ModuleResultDecoder.Media(j.getString("id"),j.getString("title"),j.getString("href"),j.optString("artwork"),j.optString("synopsis"),j.optString("badge"),j.optString("year"),j.optString("backdrop"))}.getOrNull()}
     fun lastModuleEpisode(p:String,source:String,id:String):String?=prefs.getString(pk(p,"lastModuleEpisode:${sha(Policy.key(source,id,""))}"),null)
     fun rememberModuleEpisode(p:String,source:String,id:String,episode:String){prefs.edit().putString(pk(p,"lastModuleEpisode:${sha(Policy.key(source,id,""))}"),episode).apply()}
+    data class Scene(val id:String,val position:Long,val duration:Long,val savedAt:Long)
+    private fun scenesKey(p:String,identity:String) = pk(p,"scenes:${sha(identity)}")
+    fun scenes(p:String,identity:String):List<Scene> = arr(scenesKey(p,identity)).objects(30).mapNotNull{j->runCatching{Scene(j.getString("id"),j.getLong("position"),j.getLong("duration"),j.getLong("savedAt"))}.getOrNull()?.takeIf{ScenePolicy.valid(it.position,it.duration)}}
+    private fun saveScenes(p:String,identity:String,items:List<Scene>){prefs.edit().putString(scenesKey(p,identity),JSONArray(items.take(30).map{JSONObject().put("id",it.id).put("position",it.position).put("duration",it.duration).put("savedAt",it.savedAt)}).toString()).apply()}
+    fun addScene(p:String,identity:String,position:Long,duration:Long):Boolean {
+        if(incognito(p)||!ScenePolicy.valid(position,duration))return false
+        val current=scenes(p,identity);if(current.any{kotlin.math.abs(it.position-position)<1000&&ScenePolicy.compatible(it.duration,duration)})return false
+        saveScenes(p,identity,listOf(Scene(UUID.randomUUID().toString(),position,duration,System.currentTimeMillis()))+current);return true
+    }
+    fun removeScene(p:String,identity:String,id:String){if(!incognito(p))saveScenes(p,identity,scenes(p,identity).filterNot{it.id==id})}
+    fun spoilerDepth(p:String)=SpoilerShield.Depth.entries.getOrElse(prefs.getInt(pk(p,"spoilerDepth"),0)){SpoilerShield.Depth.OFF}
+    fun setSpoilerDepth(p:String,depth:SpoilerShield.Depth){prefs.edit().putInt(pk(p,"spoilerDepth"),depth.ordinal).apply()}
+    data class ViewingSummary(val started:Int,val completed:Int,val inProgress:Int,val favorites:Int)
+    fun viewingSummary(p:String):ViewingSummary {
+        val records=prefs.all.filterKeys{it.startsWith(pk(p,"progress:"))}.values.mapNotNull{v->runCatching{JSONObject(v as String)}.getOrNull()}
+        val completed=records.count{it.optBoolean("completed",false)}
+        val inProgress=records.count{!it.optBoolean("completed",false)&&it.optLong("position",0)>0}
+        return ViewingSummary(completed+inProgress,completed,inProgress,favorites(p).size)
+    }
+    fun tvLayout(p:String)=TvDiscoveryPolicy.layout(prefs.getString(pk(p,"tvLayout"),null))
+    fun setTvLayout(p:String,layout:TvDiscoveryPolicy.Layout){prefs.edit().putString(pk(p,"tvLayout"),layout.name).apply()}
+    fun homeProvider(p:String)=prefs.getString(pk(p,"homeProvider"),"").orEmpty()
+    fun setHomeProvider(p:String,id:String){prefs.edit().putString(pk(p,"homeProvider"),id).apply()}
+    fun sideNavigation(p:String)=prefs.getBoolean(pk(p,"sideNavigation"),false)
+    fun setSideNavigation(p:String,on:Boolean){prefs.edit().putBoolean(pk(p,"sideNavigation"),on).apply()}
     fun theme(p:String)=prefs.getString(pk(p,"theme"),"signature")?:"signature"
     fun setTheme(p:String,id:String){prefs.edit().putString(pk(p,"theme"),id).apply()}
     fun rgb(p:String):Int?=if(prefs.getBoolean(pk(p,"rgbEnabled"),false))prefs.getInt(pk(p,"rgbColor"),0xff40c2e8.toInt()) else null
@@ -47,18 +72,35 @@ class Store(context: Context) {
     fun toggleMotion(p:String){prefs.edit().putBoolean(pk(p,"reduceMotion"),!reduceMotion(p)).apply()}
     fun autoRecovery(p:String)=prefs.getBoolean(pk(p,"autoRecovery"),false)
     fun toggleRecovery(p:String){prefs.edit().putBoolean(pk(p,"autoRecovery"),!autoRecovery(p)).apply()}
-    fun subtitleSize(p:String)=prefs.getInt(pk(p,"subtitleSize"),100)
-    fun setSubtitleSize(p:String,v:Int){prefs.edit().putInt(pk(p,"subtitleSize"),v).apply()}
+    fun subtitleSize(p:String)=prefs.getInt(pk(p,"subtitleSize"),100).takeIf{it in PlayerPersonalization.sizes}?:100
+    fun setSubtitleSize(p:String,v:Int){prefs.edit().putInt(pk(p,"subtitleSize"),v.takeIf{it in PlayerPersonalization.sizes}?:100).apply()}
     fun subtitleBackground(p:String)=prefs.getBoolean(pk(p,"subtitleBackground"),true)
     fun toggleSubtitleBackground(p:String){prefs.edit().putBoolean(pk(p,"subtitleBackground"),!subtitleBackground(p)).apply()}
+    fun quickDeck(p:String):List<QuickDeckPolicy.Action> = prefs.getString(pk(p,"quickDeck"),null)?.let{QuickDeckPolicy.normalized(it.split(','))}?:QuickDeckPolicy.defaults
+    fun setQuickDeck(p:String,actions:List<QuickDeckPolicy.Action>){prefs.edit().putString(pk(p,"quickDeck"),QuickDeckPolicy.normalized(actions.map{it.name}).joinToString(","){it.name}).apply()}
+    fun playbackSpeed(p:String)=PlayerPersonalization.speed(prefs.getFloat(pk(p,"playbackSpeed"),1f))
+    fun setPlaybackSpeed(p:String,v:Float){prefs.edit().putFloat(pk(p,"playbackSpeed"),PlayerPersonalization.speed(v)).apply()}
+    fun fillVideo(p:String)=prefs.getBoolean(pk(p,"fillVideo"),false)
+    fun setFillVideo(p:String,v:Boolean){prefs.edit().putBoolean(pk(p,"fillVideo"),v).apply()}
+    fun subtitleInk(p:String)=PlayerPersonalization.Ink.entries.firstOrNull{it.name==prefs.getString(pk(p,"subtitleInk"),"")}?:PlayerPersonalization.Ink.WHITE
+    fun setSubtitleInk(p:String,v:PlayerPersonalization.Ink){prefs.edit().putString(pk(p,"subtitleInk"),v.name).apply()}
+    fun subtitleEdge(p:String)=PlayerPersonalization.Edge.entries.firstOrNull{it.name==prefs.getString(pk(p,"subtitleEdge"),"")}?:PlayerPersonalization.Edge.OUTLINE
+    fun setSubtitleEdge(p:String,v:PlayerPersonalization.Edge){prefs.edit().putString(pk(p,"subtitleEdge"),v.name).apply()}
+    fun subtitleOpacity(p:String)=prefs.getInt(pk(p,"subtitleOpacity"),100).takeIf{it in PlayerPersonalization.opacities}?:100
+    fun setSubtitleOpacity(p:String,v:Int){require(v in PlayerPersonalization.opacities);prefs.edit().putInt(pk(p,"subtitleOpacity"),v).apply()}
+    fun subtitleInset(p:String)=prefs.getInt(pk(p,"subtitleInset"),8).takeIf{it in PlayerPersonalization.bottomInsets}?:8
+    fun setSubtitleInset(p:String,v:Int){require(v in PlayerPersonalization.bottomInsets);prefs.edit().putInt(pk(p,"subtitleInset"),v).apply()}
+    fun subtitleSourceStyles(p:String)=prefs.getBoolean(pk(p,"subtitleSourceStyles"),true)
+    fun toggleSubtitleSourceStyles(p:String){prefs.edit().putBoolean(pk(p,"subtitleSourceStyles"),!subtitleSourceStyles(p)).apply()}
+    fun resetSubtitleStyle(p:String){val e=prefs.edit();listOf("subtitleInk","subtitleEdge","subtitleOpacity","subtitleInset","subtitleSourceStyles","subtitleSize","subtitleBackground").forEach{e.remove(pk(p,it))};e.apply()}
     fun favoriteRevision(p:String,k:String)=prefs.getLong(pk(p,"favoriteRevision:${sha(k)}"),0)
     fun historyResetAt(p:String)=prefs.getLong(pk(p,"historyResetAt"),0)
     fun keepSignature(p:String)=prefs.getBoolean(pk(p,"signatureBrand"),false)
     fun toggleSignature(p:String){prefs.edit().putBoolean(pk(p,"signatureBrand"),!keepSignature(p)).apply()}
     fun autoplay(p: String) = prefs.getBoolean(pk(p,"autoplay"),true)
     fun toggleAutoplay(p: String) { prefs.edit().putBoolean(pk(p,"autoplay"),!autoplay(p)).apply() }
-    fun quality(p: String) = prefs.getInt(pk(p,"quality"),1080)
-    fun setQuality(p: String,v: Int) { prefs.edit().putInt(pk(p,"quality"),v).apply() }
+    fun quality(p: String) = PlayerPersonalization.quality(prefs.getInt(pk(p,"quality"),1080))
+    fun setQuality(p: String,v: Int) { prefs.edit().putInt(pk(p,"quality"),PlayerPersonalization.quality(v)).apply() }
     fun seekStep(p:String,forward:Boolean)=prefs.getInt(pk(p,if(forward)"seekForward" else "seekBack"),10).coerceIn(5,60)
     fun setSeekStep(p:String,forward:Boolean,value:Int){require(value in listOf(5,10,15,30,60));prefs.edit().putInt(pk(p,if(forward)"seekForward" else "seekBack"),value).apply()}
     fun bingeLimit(p:String)=prefs.getInt(pk(p,"bingeLimit"),0).coerceIn(0,3)
@@ -71,6 +113,6 @@ class Store(context: Context) {
     fun clearHistory(p: String) { val e=prefs.edit(); prefs.all.keys.filter { it.startsWith(pk(p,"progress:"))||it.startsWith(pk(p,"lastModuleEpisode:")) }.forEach { e.remove(it) }; e.putLong(pk(p,"historyResetAt"),System.currentTimeMillis()).apply() }
 }
 object PlaybackSession {
-    data class Data(val profile: Profile,val title: Title,val episodeIndex: Int,val modulePrevious:Boolean=false,val moduleNext:Boolean=false,val completedInSession:Int=0)
+    data class Data(val profile: Profile,val title: Title,val episodeIndex: Int,val modulePrevious:Boolean=false,val moduleNext:Boolean=false,val completedInSession:Int=0,val moduleLanguage:String="")
     var data: Data? = null
 }

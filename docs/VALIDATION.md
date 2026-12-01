@@ -43,3 +43,6 @@
 ## HORIZON II 0.7.1
 
 47 portable Kotlin assertions, 21 existing Node JS fixture assertions, 47 Kotlin/Gradle files syntax-parsed without errors. Five new JUnit methods supplied, not executed locally. Full Android compilation/lint/JNI and physical device focus/artwork/playback/OTA tests pending. See `HORIZON_II_HANDOFF.md`. No workflow or signer changes.
+
+## PARITY III 0.9.0
+69 new Kotlin portable policy checks, 25 PARITY I checks, 36 PARITY II checks, 21 existing Node bridge fixture assertions passed. 61 Kotlin/Kotlin Gradle files PSI parsed without syntax errors. Four new JUnit methods await GitHub CI. No Android SDK or Gradle integration run locally; no live metadata, APK, device or OTA validation implied. Preserve the 653-row reference ledger and existing workflow/signing/support relay. See PARITY_03_TV_DISCOVERY.md.
