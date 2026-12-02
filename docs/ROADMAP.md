@@ -137,3 +137,7 @@ Cumulative over published OMEGA OTA 1.0.1. INFINITY is a programme name, not a d
 ## INFINITY II — CINEMA 1.2.0 (source candidate)
 - Direct Swift Home browse scope, 65 genre definitions and episode filter/season policies ported. TV source-first Home and Title Space restructured. See [handoff](INFINITY_II_CINEMA_HANDOFF.md).
 - Android build, actual TV UI, OTA and source playback acceptance pending. Continue migrating iOS features and individual TV experiences; do not mark unresolved requirements as complete.
+
+## CINEMATIC 01 — Kinetiq × Netflix TV presentation
+
+1.2.1 candidate from 1.2.0: dark native TV shell, sidebar default for Kinetiq Original and Netflix-inspired themes (explicit choices preserved), focus-responsive module Home hero, bounded artwork transition, poster-native rails, cinematic Title Space and source-search fallback. Existing source IDs, playback, profiles, update importer and module approval unchanged. Independent metadata discovery remains available; no inferred genre availability. No new dependencies. Android CI and physical D-pad/device acceptance required before release. Follow-up: sticky hero, broader theme-specific redesigns, trailers and verified metadata-to-source discovery.

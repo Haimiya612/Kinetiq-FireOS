@@ -73,8 +73,8 @@ class ArtworkLoader(private val context:Context,private val vault:MetadataVault)
         val files=disk.listFiles()?.filter{it.isFile}?.sortedBy{it.lastModified()}.orEmpty();var total=files.sumOf{it.length()};for(old in files){if(total<=16L*1024*1024)break;val n=old.length();if(old.delete())total-=n}
     }}}
     private fun complete(key:String,b:Bitmap?){ui.post{if(closed)return@post;if(b!=null)cache.put(key,b);pending.remove(key)?.forEach{it(b)}}}
-    fun view(t:Title,w:Int,h:Int,origin:String?,allowMetadata:Boolean):ImageView{
-        val img=ImageView(context).apply{scaleType=ImageView.ScaleType.CENTER_CROP;setBackgroundColor(0xff292b35.toInt());setImageResource(R.drawable.kinetiq_icon);contentDescription=t.name}
+    fun view(t:Title,w:Int,h:Int,origin:String?,allowMetadata:Boolean,placeholder:Boolean=true,fade:Boolean=false):ImageView{
+        val img=ImageView(context).apply{scaleType=ImageView.ScaleType.CENTER_CROP;setBackgroundColor(if(placeholder)0xff292b35.toInt() else Color.TRANSPARENT);if(placeholder)setImageResource(R.drawable.kinetiq_icon);contentDescription=t.name}
         val canMeta=allowMetadata&&(t.kind=="anime"&&vault.autoAniList()||vault.hasToken())
         val key=Policy.key(t.source,t.id,"${t.art}|${w}x$h|${if(canMeta)"metadata" else "source"}|${origin.orEmpty()}")
         cache.get(key)?.let{img.setImageBitmap(it);return img}
@@ -85,7 +85,7 @@ class ArtworkLoader(private val context:Context,private val vault:MetadataVault)
             if(closed||requested||!img.isAttachedToWindow||!img.getGlobalVisibleRect(rect)||rect.width()<1||rect.height()<1)return
             cache.get(key)?.let{img.setImageBitmap(it);requested=true;return}
             requested=true
-            val callback:(Bitmap?)->Unit={bitmap->if(img.isAttachedToWindow){if(bitmap!=null){img.setImageBitmap(bitmap);img.contentDescription=t.name}else{img.contentDescription="${t.name} • artwork unavailable"}}else requested=false}
+            val callback:(Bitmap?)->Unit={bitmap->if(img.isAttachedToWindow){if(bitmap!=null){img.setImageBitmap(bitmap);if(fade){img.alpha=.55f;img.animate().alpha(1f).setDuration(180).start()};img.contentDescription=t.name}else{img.contentDescription="${t.name} • artwork unavailable"}}else requested=false}
             pending[key]?.let{if(it.size>=16)it.removeAt(0);it.add(callback);return}
             pending[key]=mutableListOf(callback)
             try{images.execute{

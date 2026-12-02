@@ -80,7 +80,7 @@ class Store(context: Context) {
     fun setHomeProvider(p:String,id:String){prefs.edit().putString(pk(p,"homeProvider"),id).apply()}
     fun homeScope(p:String)=CinemaHomePolicy.scope(prefs.getString(pk(p,"homeScope"),null))
     fun setHomeScope(p:String,scope:CinemaHomePolicy.Scope){prefs.edit().putString(pk(p,"homeScope"),scope.name).apply()}
-    fun sideNavigation(p:String)=prefs.getBoolean(pk(p,"sideNavigation"),theme(p)=="cinema")
+    fun sideNavigation(p:String)=prefs.getBoolean(pk(p,"sideNavigation"),theme(p) in setOf("signature","cinema"))
     fun setSideNavigation(p:String,on:Boolean){prefs.edit().putBoolean(pk(p,"sideNavigation"),on).apply()}
     fun theme(p:String)=prefs.getString(pk(p,"theme"),"signature")?:"signature"
     fun setTheme(p:String,id:String){prefs.edit().putString(pk(p,"theme"),id).apply()}
