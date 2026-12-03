@@ -89,3 +89,10 @@ Includes all prior CINEMATIC batches. Shared motion policy, focus-sensitive artw
 
 ### CINEMATIC 06 — Experience Engine (1.2.6 candidate)
 14 themes now use the shared cinematic presentation with distinct typography, shapes, ambience and Theme-native layout geometry. Settings includes an Appearance gallery. Improved grid focus and an optional developer-only emulator test harness are included. See [handoff and validation](docs/CINEMATIC_06_HANDOFF.md). The existing ZIP import and release workflow is unchanged.
+
+### CINEMATIC 07 — TRANSCENDENCE × RELIABILITY (1.2.7 candidate)
+
+- Update Center: Download & install, download-only, progress and verified-ready state; session installer primary with standard installer fallback.
+- Installer lifecycle: return from unknown-app permission, recover stale sessions, foreground confirmation, explicit retry, installed-build verification. No silent installation; same signer and package verification still mandatory.
+- Editorial anime collection tiles and update status panel; no media runtime or signing changes.
+- See `docs/CINEMATIC_07_HANDOFF.md` for validation, limitations, and acceptance scenarios. Android CI and device OTA remain pending.

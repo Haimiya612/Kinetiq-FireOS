@@ -66,3 +66,6 @@ The 1.2.1 source snapshot matches live main's 130 managed paths/blob manifest fi
 
 ## CINEMATIC 06 / 1.2.6
 1.2.5 Android CI run 47134800533 passed; all 146 input files match the live Git blob manifest. 6,553 new portable assertions + 103,541 prior portable assertions (110,094 total), 21 Node fixture assertions, six UI-harness self-tests and 98 Kotlin/Gradle syntax parses passed. XML/JSON resources parsed. Three JUnit methods await CI. Real Android build/lint, UI smoke, physical rendering, playback and performance tests remain unverified. See CINEMATIC_06_HANDOFF.md.
+
+## CINEMATIC 07 / 1.2.7
+1.2.6 CI run 47143984016 succeeded and baseline matches 151 managed files. 5,159 new SDK-independent assertions plus 110,094 existing assertions (115,253 total), 21 Node fixture checks, six UI-harness fixture tests. Kotlin PSI syntax parses: 101, zero errors. Four JUnit methods included for CI, not run locally. Android compilation, lint, actual OTA, physical TV rendering and playback remain unverified. See CINEMATIC_07_HANDOFF.md.

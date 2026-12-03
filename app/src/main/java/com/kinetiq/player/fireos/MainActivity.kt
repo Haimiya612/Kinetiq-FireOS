@@ -178,9 +178,9 @@ class MainActivity : Activity() {
     private val colors=listOf(0xffcc3d51,0xff427ca0,0xff537d60,0xff956bca,0xffaf7736,0xff447e82).map{it.toInt()}
     private fun dp(v:Int)=(v*resources.displayMetrics.density+0.5f).toInt()
     private fun tr(en:String,de:String,tu:String):String=when(profile?.language ?: resources.configuration.locales[0].language){"de"->de;"tr"->tu;else->en}
-    override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState); store=Store(this);omega=OmegaStore(this);infinity=InfinityStore(this);metadataVault=MetadataVault(this);reports=DeveloperReports(this);artworkLoader=ArtworkLoader(this,metadataVault);runtimeProbe=RuntimeProbe(this);secondProbe=RuntimeProbe(this,true); modules=ModuleRepository(this); updates=UpdateCenter(this){if(navLabelRefresh!=null)navLabelRefresh?.invoke() else updateShortcut?.apply{text=updateLabel()};if(profile!=null && (page=="Updates"||page=="Settings"&&settingsGroup==OmegaPolicy.Settings.SYSTEM))render()}; moduleList=modules.cached(); val prior=if(omega.resumeProfile())store.profiles().firstOrNull{it.id==omega.lastProfile()}else null; if(prior!=null)selectProfile(prior)else showProfiles(); refresh(false); refreshModules(); updates.automaticCheck()}
+    override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState); store=Store(this);omega=OmegaStore(this);infinity=InfinityStore(this);metadataVault=MetadataVault(this);reports=DeveloperReports(this);artworkLoader=ArtworkLoader(this,metadataVault);runtimeProbe=RuntimeProbe(this);secondProbe=RuntimeProbe(this,true); modules=ModuleRepository(this); updates=UpdateCenter(this,{activityVisible&&page=="Updates"&&profile!=null&&!isFinishing&&!isDestroyed}){if(navLabelRefresh!=null)navLabelRefresh?.invoke() else updateShortcut?.apply{text=updateLabel()};if(profile!=null && (page=="Updates"||page=="Settings"&&settingsGroup==OmegaPolicy.Settings.SYSTEM))render()}; moduleList=modules.cached(); val prior=if(omega.resumeProfile())store.profiles().firstOrNull{it.id==omega.lastProfile()}else null; if(prior!=null)selectProfile(prior)else showProfiles(); refresh(false); refreshModules(); updates.automaticCheck()}
     override fun onResume(){super.onResume();activityVisible=true; if(::updates.isInitialized){updates.onResume();updates.automaticCheck();main.removeCallbacks(updateTick);main.postDelayed(updateTick,15*60*1000L)}; if(profile!=null && (selected!=null || page in listOf("Home","My List","ModuleTitle"))) render()}
-    override fun onPause(){activityVisible=false;homePreviewTask?.let{main.removeCallbacks(it)};homePreviewTask=null;main.removeCallbacks(updateTick);super.onPause()}
+    override fun onPause(){activityVisible=false;if(::updates.isInitialized)updates.onPause();homePreviewTask?.let{main.removeCallbacks(it)};homePreviewTask=null;main.removeCallbacks(updateTick);super.onPause()}
     override fun onTrimMemory(level:Int){super.onTrimMemory(level);if(::artworkLoader.isInitialized)artworkLoader.trimMemory(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)}
     override fun onDestroy(){generation++;io.shutdownNow();catalogueIo.shutdownNow();artworkLoader.close();moduleIo.shutdownNow();reportIo.shutdownNow();publicIo.shutdownNow();runtimeProbe.destroy();secondProbe.destroy();updates.close();main.removeCallbacksAndMessages(null);super.onDestroy()}
     private fun experience()=OmegaPolicy.experience(Themes.current.id)
@@ -228,7 +228,7 @@ class MainActivity : Activity() {
         addState(intArrayOf(android.R.attr.state_focused),rounded(Themes.mix(ink,Color.WHITE,.14f),presentation().radius,Color.WHITE))
         addState(intArrayOf(),rounded(Color.TRANSPARENT,presentation().radius))
     }
-    private fun updateLabel()=if(updates.isReady())"Install update" else if(updates.offer!=null)"Update available" else "Updates"
+    private fun updateLabel()=if(updates.installationPending())"Update pending" else if(updates.isReady())"Install update" else if(updates.offer!=null)"Update available" else "Updates"
     private fun schedulePreview(card:View,choice:()->HeroChoice?){
         homePreviewTask?.let{main.removeCallbacks(it)};homePreviewTask=null
         if(page!="Home"||selected!=null||homePreview==null)return
@@ -347,7 +347,7 @@ class MainActivity : Activity() {
         val nodes=mutableListOf<View>()
         fun addNav(v:TextView){if(side){v.textSize=13f;v.setPadding(dp(6),dp(4),dp(6),dp(4));v.minHeight=dp(34);v.maxLines=2};bar.add(v,if(side)-1 else -2,if(side)38 else 44,2);nodes.add(v)}
         pages.forEach{(key,label)->addNav(button(label){cancelModuleTask();moduleHit=null;selected=null;searchReturnPage=null;page=if(key=="Search")"ModuleSearch" else key;runtimeMessage="";if(key=="Search")moduleSearchSource="all";railPage=0;if(key=="Calendar"){openPublic("airing")}else render()}.apply{tag="focus:nav:$key";if(page==key||(key=="Home"&&page=="HomeShelf")||(key=="Search"&&page=="ModuleSearch")||(key=="Calendar"&&page=="PublicMetadata"&&publicMode!="discover")){setTextColor(Themes.current.accent);if(side&&Themes.current.id=="cinema")background=StateListDrawable().apply{addState(intArrayOf(android.R.attr.state_focused),rounded(Themes.current.focus,4,Color.WHITE));addState(intArrayOf(),rounded(Themes.mix(ink,Themes.current.accent,.20f),4,Themes.current.accent))}}})}
-        updateShortcut=button(if(updates.isReady())"Install update" else if(updates.offer!=null)"Update available" else "Updates"){cancelModuleTask();selected=null;moduleHit=null;page="Updates";render();if(updates.offer==null&&!updates.busy)updates.check()};addNav(updateShortcut!!)
+        updateShortcut=button(updateLabel()){cancelModuleTask();selected=null;moduleHit=null;page="Updates";render();if(updates.offer==null&&!updates.busy)updates.check()};addNav(updateShortcut!!)
         addNav(button(profile!!.name){showProfiles()})
         if(side){nodes.zipWithNext().forEach{(x,y)->x.nextFocusDownId=y.id;y.nextFocusUpId=x.id};base.add(ScrollView(this).apply{isVerticalScrollBarEnabled=false;isFocusable=false;descendantFocusability=ViewGroup.FOCUS_AFTER_DESCENDANTS;addView(bar)},142,-1,0)}
         else base.add(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(bar)},-1,58,0)
@@ -749,21 +749,23 @@ class MainActivity : Activity() {
     private fun visionRail(body:LinearLayout,p:Profile){
         body.add(text("Explore anime",25f,true),-1,36,0)
         body.add(text("Powered by AniList metadata • separate from provider catalogues",12f),-1,23,0)
-        val tiles=VisionPolicy.collections.map{c->
+        val tiles=VisionPolicy.collections.mapIndexed{index,c->
             col().apply{
                 id=View.generateViewId();tag="focus:vision:collection:${c.id}";isFocusable=true;isClickable=true;contentDescription="${c.title}, ${c.subtitle}"
                 setPadding(dp(12),dp(8),dp(10),dp(8))
-                val dark=Themes.mix(cinemaInk(),c.tint,.30f)
-                background=StateListDrawable().apply{
-                    addState(intArrayOf(android.R.attr.state_focused),rounded(Themes.mix(dark,c.tint,.26f),10,Color.WHITE))
-                    addState(intArrayOf(),rounded(dark,10,if(visionCollection==c)c.tint else 0))
+                val dark=Themes.mix(cinemaInk(),c.tint,.24f)
+                fun tile(focused:Boolean)=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Themes.mix(dark,c.tint,if(focused).48f else .22f),dark,cinemaInk())).apply{
+                    cornerRadius=dp(presentation().radius.coerceAtLeast(2)).toFloat()
+                    if(focused||visionCollection==c)setStroke(dp(2),if(focused)Color.WHITE else c.tint)
                 }
-                add(text(c.title,17f,true).apply{maxLines=1},-1,29,0)
-                add(text(c.subtitle,11f).apply{maxLines=2;setTextColor(0xffe0e1e8.toInt())},-1,32,0)
+                background=StateListDrawable().apply{addState(intArrayOf(android.R.attr.state_focused),tile(true));addState(intArrayOf(),tile(false))}
+                add(text("${(index+1).toString().padStart(2,'0')}  /  ${if(visionCollection==c)"SELECTED" else "COLLECTION"}",10f,true).apply{letterSpacing=.07f;setTextColor(Themes.mix(c.tint,Color.WHITE,.65f));maxLines=1},-1,18,0)
+                add(text(c.title,19f,true).apply{maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END},-1,30,0)
+                add(text(c.subtitle,12f).apply{maxLines=2;setTextColor(0xffe0e1e8.toInt());ellipsize=android.text.TextUtils.TruncateAt.END},-1,35,0)
                 setOnClickListener{if(visionCollection!=c||visionResult==null)requestVision(p,c,1)};styleFocus(this,artCard=true)
             }
         }
-        horizontalRail(body,tiles,176,81,94,4)
+        horizontalRail(body,tiles,if(lowMemory)176 else 196,102,114,4)
         val c=visionCollection?:run{if(visionInFlight)body.add(text("Finishing the previous metadata request…",13f));return}
         val heading=row();heading.addView(text(c.title,23f,true).apply{setTextColor(Themes.mix(c.tint,Color.WHITE,.45f))},LinearLayout.LayoutParams(0,dp(36),1f))
         heading.add(button("Close"){clearVision();render()}.apply{tag="focus:vision:close"},-2,40,2);body.add(heading,-1,44,0)
@@ -1590,12 +1592,28 @@ class MainActivity : Activity() {
     }
     private fun updateScreen(body:LinearLayout){
         body.add(Themes.header(this,large=true,keepSignature=store.keepSignature(profile!!.id)),-2,56)
-        screenHeader(body,"SYSTEM","Update Center","Installed: ${updates.version} • build ${updates.build}");body.add(text("Signing certificate: ${updates.signerPrefix}",15f));body.add(text(updates.status,18f))
-        val offer=updates.offer
-        if(offer!=null){body.add(text("Available: ${offer.version} • build ${offer.build}",20f,true));body.add(text("${if(offer.test) "Test APK" else "Stable APK"} • ${(offer.bytes+1048575)/1048576} MB • matching signer",15f));body.add(button("Release information"){SignatureDialog.show(this,"Release information",offer.notes.take(2500),emptyList())},-1,48);if(!updates.busy)body.add(button(if(updates.isReady())"Install update" else "Download update"){if(updates.isReady())updates.install() else updates.download()}.apply{tag="focus:update:primary";primaryAction(this)},-1,50)}
-        if(updates.isReady()&&!updates.busy)body.add(button(if(android.os.Build.VERSION.SDK_INT==28)"Session installer (fallback)" else "Standard installer (fallback)"){updates.installFallback()},-1,48)
-        if(!updates.busy){body.add(button("Auto-download stable updates: ${if(updates.autoDownload)"On" else "Off"}"){updates.setAutoDownload(!updates.autoDownload);render()},-1,48);body.add(button("Check for updates"){updates.check()}.apply{tag=if(offer==null)"focus:update:primary" else "focus:update:check"},-1,48);body.add(button("Install permission for Kinetiq"){updates.requestPermission()},-1,48);body.add(button("Clear temporary APK"){updates.clean()},-1,48)}
-        body.add(button("Updater diagnostics"){showSourceLab("updater")}.apply{tag="focus:update:diagnostics"},-1,48);body.add(button("Send developer report"){openReports()}.apply{tag="focus:update:report"},-1,48);body.add(text("Automatic foreground checks every 15 minutes. Optional automatic download; installation always requires approval. Stable releases preferred. Test updates require the same signing certificate. Fire OS asks for installation permission and confirmation. No videos are downloaded.",15f));body.add(button("Back"){page="Settings";render()},160,48)
+        screenHeader(body,"SYSTEM","Update Center","Installed: ${updates.version} • build ${updates.build}")
+        val pending=updates.installationPending();val offer=updates.offer
+        val stage=col().apply{setPadding(dp(16),dp(10),dp(16),dp(10));background=rounded(Themes.mix(ink,Themes.current.accent,.09f),experience().radius)}
+        stage.add(text(if(pending)"INSTALLATION PENDING" else if(updates.busy)"IN PROGRESS" else if(updates.isReady())"VERIFIED • READY TO INSTALL" else if(offer!=null)"UPDATE AVAILABLE" else "RELEASE STATUS",12f,true).apply{setTextColor(Themes.current.accent);letterSpacing=.07f},-1,24,0)
+        stage.add(text(updates.status,18f),-1,-2,2)
+        if(offer!=null){stage.add(text("Kinetiq ${offer.version} • build ${offer.build}",24f,true),-1,-2,2);stage.add(text("${if(offer.test) "Test APK" else "Stable APK"} • ${(offer.bytes+1048575)/1048576} MB • matching signer",14f),-1,30,0)}
+        if(updates.busy)stage.add(ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal).apply{val value=updates.downloadProgress;isIndeterminate=value==null;max=100;progress=value?:0;progressTintList=android.content.res.ColorStateList.valueOf(Themes.current.accent)},-1,5,4)
+        if(!updates.busy&&pending&&updates.hasConfirmation())stage.add(button("Continue installation"){updates.continueConfirmation()}.apply{tag="focus:update:primary";primaryAction(this)},-1,50)
+        else if(!updates.busy&&!pending&&offer!=null)stage.add(button(if(updates.isReady())"Install update" else "Download & install"){updates.primaryAction()}.apply{tag="focus:update:primary";primaryAction(this)},-1,50)
+        if(updates.canCancelInstallation())stage.add(button("Cancel pending installation / retry"){updates.cancelInstallation()}.apply{tag=if(updates.hasConfirmation())"focus:update:cancel" else "focus:update:primary"},-1,48)
+        body.add(stage,-1,-2,2)
+        if(offer!=null)body.add(button("Release information"){SignatureDialog.show(this,"Release information",offer.notes.take(2500),emptyList())},-1,48)
+        if(offer!=null&&!updates.isReady()&&!updates.busy&&!pending)body.add(button("Download only"){updates.download()},-1,48)
+        if(updates.isReady()&&!updates.busy&&!pending)body.add(button("Standard installer (fallback)"){updates.installFallback()},-1,48)
+        if(!updates.busy&&!pending){
+            body.add(button("Auto-download stable updates: ${if(updates.autoDownload)"On" else "Off"}"){updates.setAutoDownload(!updates.autoDownload);render()},-1,48)
+            body.add(button("Check for updates"){updates.check()}.apply{tag=if(offer==null)"focus:update:primary" else "focus:update:check"},-1,48)
+            body.add(button("Install permission for Kinetiq"){updates.requestPermission()},-1,48)
+            body.add(button("Clear temporary APK"){updates.clean()},-1,48)
+        }
+        body.add(text("Signing certificate: ${updates.signerPrefix}",14f));body.add(button("Updater diagnostics"){showSourceLab("updater")}.apply{tag="focus:update:diagnostics"},-1,48);body.add(button("Send developer report"){openReports()}.apply{tag="focus:update:report"},-1,48)
+        body.add(text("Updates retain profiles and require the same signing certificate. Fire OS must approve installation. Auto-download never installs automatically. If Fire OS blocks both installers, use the matching release APK via Downloader without uninstalling Kinetiq.",15f));body.add(button("Back"){page="Settings";render()},160,48)
     }
     override fun dispatchKeyEvent(event:android.view.KeyEvent):Boolean {
         val rail=navRailHost;val focus=currentFocus
