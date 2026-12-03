@@ -41,6 +41,28 @@ object TmdbMetadata {
         val call=client.newCall(Request.Builder().url(url).header("Authorization","Bearer $token").header("Accept","application/json").build());call.timeout().timeout(12,TimeUnit.SECONDS)
         return call.execute().use{r->if(!r.isSuccessful)throw java.io.IOException("TMDB HTTP ${r.code}");val b=requireNotNull(r.body);require(b.contentLength()<=1024*1024);val bytes=java.io.ByteArrayOutputStream();b.byteStream().use{input->val buf=ByteArray(8192);while(true){val n=input.read(buf);if(n<0)break;require(bytes.size()+n<=1024*1024);bytes.write(buf,0,n)}};JSONObject(bytes.toString("UTF-8"))}
     }
+    data class DiscoveryTitle(val id:Int,val title:String,val year:String,val overview:String,val poster:String,val backdrop:String)
+    data class DiscoveryPage(val titles:List<DiscoveryTitle>,val pages:Int)
+    fun discover(query:UnityPolicy.Request,token:String):DiscoveryPage{
+        require(UnityPolicy.valid(query));val endpoint=requireNotNull(UnityPolicy.endpoint(query.kind))
+        val builder="https://api.themoviedb.org/3/discover/$endpoint".toHttpUrl().newBuilder()
+            .addQueryParameter("include_adult","false").addQueryParameter("language","en-US")
+            .addQueryParameter("sort_by","popularity.desc").addQueryParameter("page",query.page.toString())
+        UnityPolicy.genreId(query)?.let{builder.addQueryParameter("with_genres",it.toString())}
+        return decodeDiscovery(request(builder.build().toString(),token),query)
+    }
+    internal fun decodeDiscovery(json:JSONObject,query:UnityPolicy.Request):DiscoveryPage{
+        require(UnityPolicy.valid(query)&&json.optInt("page",-1)==query.page)
+        val movie=query.kind=="Movies"
+        val items=json.optJSONArray("results")?.objects(20).orEmpty().mapNotNull{j->
+            val id=j.optInt("id");val title=j.first(if(movie)"title" else "name").take(240)
+            if(id<=0||title.isBlank()||j.optBoolean("adult",true))return@mapNotNull null
+            val genres=j.optJSONArray("genre_ids");val ids=(0 until minOf(genres?.length()?:0,32)).mapNotNull{genres?.optInt(it)?.takeIf{n->n>0}}.toSet()
+            if(!UnityPolicy.acceptsGenre(query,ids))return@mapNotNull null
+            DiscoveryTitle(id,title,UnityPolicy.year(j.first(if(movie)"release_date" else "first_air_date")),j.first("overview").take(1800),UnityPolicy.image(j.first("poster_path")),UnityPolicy.image(j.first("backdrop_path"),true))
+        }.distinctBy{it.id}
+        return DiscoveryPage(items,json.optInt("total_pages",query.page).coerceIn(1,7))
+    }
     fun validate(token:String):Boolean=request("https://api.themoviedb.org/3/authentication",token).optBoolean("success")
     fun poster(title:String,kind:String,token:String):String?{
         if(title.length !in 1..240)return null
