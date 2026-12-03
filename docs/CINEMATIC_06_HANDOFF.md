@@ -1,0 +1,19 @@
+# CINEMATIC 06 — EXPERIENCE ENGINE / 1.2.6 candidate
+
+## Baseline
+Live GitHub main `360d913b0a8e5ddec375070106909ae3477d1d86`, 146 managed files; local input ZIP Git blob manifest fingerprint `cbde02fa` matches the live tree. GitHub Actions run 47134800533 completed successfully (unit tests/lint, verified APK, source import, publication). Release 1.2.5 build 102601. No new remote write made in this session.
+
+## Changes
+- Extend the existing cinematic presentation path (sticky Home preview, artwork scheduler, sidebar, category hero, title detail, search, settings and calendar visual treatment) to all 14 registered TV experiences. Retain the existing legacy code paths as fallback; this is a shared native shell with differentiated presentation, not 14 separate apps.
+- `ExperiencePresentation.kt`: data-driven, distinct hero font/size, surface shape, margins, ambient tint, gradient darkness, title column proportion, native rail and wall density per theme. The theme-native layout opts into differentiated card geometry; explicit Cinematic/Library layout remains respected. Existing theme, RGB, playback, profile and layout identifiers unchanged. For profiles with no saved navigation preference, use the existing Omega theme sidebar default; explicitly saved navigation is unchanged.
+- Appearance is a dedicated Settings destination, with visual tiles for all 14 themes, selected state, distinct sample palettes, accessible labels, remote focus and return to the Appearance setting. Samples are decorative and use no network requests. Existing RGB Studio confirmation behavior remains intact. No artwork is synthesized or downloaded for the gallery.
+- Grid focus links now map every cell to the nearest valid column in an incomplete next row, with the reverse link to the matching column. Home falls back to the provider selector when no hero exists. Common selected chips are applied to Title Space tabs.
+- Theme-aware geometry is capped under sticky preview and low-memory modes. Actual memory and frame times have not been measured. No new dependency, permissions, workflow or signing changes. Player, runtime, metadata matching, profile history, library and all 653 requirement records remain unchanged.
+
+## Verification
+- 6,553 new portable Kotlin checks compiled against unchanged policy classes in the 1.2.5 regression jar. All 17 prior portable smoke classes rerun successfully (103,541 previous assertions; combined 110,094). Both existing Node bridge fixtures (21 assertions) passed. 98 Kotlin/Gradle files PSI parsed without syntax errors. XML/JSON resources parsed. Three new JUnit methods supplied, not executed locally.
+- `scripts/tv_ui_smoke.py`: emulator-only UIAutomator/D-pad harness, includes six self-tests that passed. It checks accessible focus movement from the Appearance gallery and return to the setting without selecting a theme or deleting data. It requires a disposable English QA profile already on the gallery. No real emulator run in this environment; the harness is not integrated into the existing release workflow. The app does not ship Python or require user-side scripts. UI test for future developer/emulator use only.
+- Android SDK, Gradle and emulator unavailable locally. Candidate Android compilation, lint, actual UI layout, D-pad behavior, authenticated metadata, playback, OTA and frame/memory benchmarks are NOT TESTED. Previous release CI does not certify this version.
+
+## Remaining work
+Full theme-specific screen composition, animated transitions between content environments, actual visual comparison on 720p/1080p TV emulators, performance tracing, supported trailer playback and verified physical device acceptance. Continue with device QA automation and content/Title Space polish; do not claim feature parity solely from shared theme IDs.

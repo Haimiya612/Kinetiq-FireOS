@@ -86,3 +86,6 @@ Movies and Series now offer optional TMDB-powered genre collections alongside pr
 
 ### CINEMATIC 05 — MOTION & PERFORMANCE 1.2.5 source candidate
 Includes all prior CINEMATIC batches. Shared motion policy, focus-sensitive artwork work scheduling, cancellation of unused image requests, bounded hero fades and low-RAM artwork limits. Upload the complete cumulative ZIP to the existing repository importer; no Python, workflow change or signing changes on the owner side. See [CINEMATIC 05 handoff](docs/CINEMATIC_05_HANDOFF.md). Previous 1.2.4 Android CI passed; 1.2.5 awaits CI and real device acceptance.
+
+### CINEMATIC 06 — Experience Engine (1.2.6 candidate)
+14 themes now use the shared cinematic presentation with distinct typography, shapes, ambience and Theme-native layout geometry. Settings includes an Appearance gallery. Improved grid focus and an optional developer-only emulator test harness are included. See [handoff and validation](docs/CINEMATIC_06_HANDOFF.md). The existing ZIP import and release workflow is unchanged.
