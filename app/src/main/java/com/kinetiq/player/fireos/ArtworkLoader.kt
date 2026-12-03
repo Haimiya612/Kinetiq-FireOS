@@ -31,19 +31,23 @@ class ArtworkLoader(private val context:Context,private val vault:MetadataVault)
     // One scroll listener per live view tree instead of a listener for each poster.
     private class VisibleGroup(val observer:ViewTreeObserver){
         val requests=linkedMapOf<View,()->Unit>()
+        val releases=linkedMapOf<View,()->Unit>()
         val listener=ViewTreeObserver.OnScrollChangedListener{requests.values.toList().forEach{it()}}
     }
     private val groups=mutableMapOf<ViewTreeObserver,VisibleGroup>()
-    private fun attach(view:View,request:()->Unit):ViewTreeObserver {
+    private fun attach(view:View,request:()->Unit,release:()->Unit):ViewTreeObserver {
         val observer=view.viewTreeObserver
         val group=groups.getOrPut(observer){VisibleGroup(observer).also{observer.addOnScrollChangedListener(it.listener)}}
-        group.requests[view]=request;return observer
+        group.requests[view]=request;group.releases[view]=release;return observer
     }
     private fun detach(view:View,observer:ViewTreeObserver?){
-        val group=groups[observer?:return]?:return;group.requests.remove(view)
+        val group=groups[observer?:return]?:return;group.requests.remove(view);group.releases.remove(view)
         if(group.requests.isEmpty()){if(group.observer.isAlive)group.observer.removeOnScrollChangedListener(group.listener);groups.remove(group.observer)}
     }
-    fun trimMemory(severe:Boolean){if(severe)cache.evictAll()else cache.trimToSize(cache.maxSize()/2)}
+    fun trimMemory(severe:Boolean){
+        if(severe){cache.evictAll();groups.values.toList().forEach{group->group.releases.values.toList().forEach{it()}}}
+        else cache.trimToSize(cache.maxSize()/2)
+    }
     companion object {private val diskLock=Any()}
     @Volatile private var closed=false
     private data class Decoded(val bitmap:Bitmap,val width:Int,val height:Int)
@@ -77,16 +81,21 @@ class ArtworkLoader(private val context:Context,private val vault:MetadataVault)
         val img=ImageView(context).apply{scaleType=ImageView.ScaleType.CENTER_CROP;setBackgroundColor(if(placeholder)0xff292b35.toInt() else Color.TRANSPARENT);if(placeholder)setImageResource(R.drawable.kinetiq_icon);contentDescription=t.name}
         val canMeta=allowMetadata&&(t.kind=="anime"&&vault.autoAniList()||vault.hasToken())
         val key=Policy.key(t.source,t.id,"${t.art}|${w}x$h|${if(canMeta)"metadata" else "source"}|${origin.orEmpty()}")
-        cache.get(key)?.let{img.setImageBitmap(it);return img}
         if(t.art.isBlank()&&!canMeta)return img
-        var requested=false;var retries=0
+        var requested=false;var retries=0;val epoch=ArtworkPolicy.RequestEpoch()
         val rect=Rect()
+        fun visible()=img.isAttachedToWindow&&img.isShown&&img.windowVisibility==View.VISIBLE&&img.getGlobalVisibleRect(rect)&&rect.width()>0&&rect.height()>0
+        fun release(){
+            if(!requested||visible())return
+            epoch.invalidate();requested=false;retries=0;img.animate().cancel();img.alpha=1f
+            if(placeholder)img.setImageResource(R.drawable.kinetiq_icon)else img.setImageDrawable(null)
+        }
         fun request(){
-            if(closed||requested||!img.isAttachedToWindow||!img.getGlobalVisibleRect(rect)||rect.width()<1||rect.height()<1)return
+            if(closed||requested||!visible())return
             cache.get(key)?.let{img.setImageBitmap(it);requested=true;return}
-            requested=true
-            val callback:(Bitmap?)->Unit={bitmap->if(img.isAttachedToWindow){if(bitmap!=null){img.setImageBitmap(bitmap);if(fade){img.alpha=.55f;img.animate().alpha(1f).setDuration(180).start()};img.contentDescription=t.name}else{img.contentDescription="${t.name} • artwork unavailable"}}else requested=false}
-            pending[key]?.let{if(it.size>=16)it.removeAt(0);it.add(callback);return}
+            requested=true;val token=epoch.next()
+            val callback:(Bitmap?)->Unit={bitmap->if(epoch.current(token)){if(img.isAttachedToWindow){if(bitmap!=null){img.setImageBitmap(bitmap);if(fade){img.alpha=.55f;img.animate().alpha(1f).setDuration(180).start()};img.contentDescription=t.name}else{img.contentDescription="${t.name} • artwork unavailable"}}else requested=false}}
+            pending[key]?.let{if(it.size>=16){requested=false;if(++retries<=3)ui.postDelayed({request()},500L*retries)}else it.add(callback);return}
             pending[key]=mutableListOf(callback)
             try{images.execute{
                 val cached=readDisk(key,w,h);if(cached!=null){complete(key,cached);return@execute}
@@ -94,7 +103,7 @@ class ArtworkLoader(private val context:Context,private val vault:MetadataVault)
                 if(original!=null&&ArtworkPolicy.adequate(original.width,original.height,w,h)){saveDisk(key,original.bitmap);complete(key,original.bitmap);return@execute}
                 if(!canMeta||closed){complete(key,original?.bitmap);return@execute}
                 // Show any valid source thumbnail immediately while metadata loads separately.
-                if(original!=null)ui.post{if(img.isAttachedToWindow)img.setImageBitmap(original.bitmap)}
+                if(original!=null)ui.post{if(epoch.current(token)&&img.isAttachedToWindow)img.setImageBitmap(original.bitmap)}
                 try{metadata.execute{
                     val alternate=runCatching{
                         val anilist=if(t.kind=="anime"&&vault.autoAniList())AniListMetadata.lookup(t.name)?.cover.orEmpty() else ""
@@ -111,8 +120,8 @@ class ArtworkLoader(private val context:Context,private val vault:MetadataVault)
         var observer:ViewTreeObserver?=null
         img.addOnLayoutChangeListener(layout)
         img.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{
-            override fun onViewAttachedToWindow(v:View){observer=attach(v){request()};v.post{request()}}
-            override fun onViewDetachedFromWindow(v:View){detach(v,observer);observer=null;requested=false}
+            override fun onViewAttachedToWindow(v:View){observer=attach(v,{request()},{release()});v.post{request()}}
+            override fun onViewDetachedFromWindow(v:View){detach(v,observer);observer=null;epoch.invalidate();requested=false;retries=0;img.animate().cancel();img.alpha=1f;if(placeholder)img.setImageResource(R.drawable.kinetiq_icon)else img.setImageDrawable(null)}
         })
         return img
     }

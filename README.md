@@ -74,3 +74,6 @@ Includes OMEGA OTA 1.0.1. See [INFINITY I handoff](docs/INFINITY_I_HANDOFF.md) f
 
 ### INFINITY II — CINEMA 1.2.0 source candidate
 Includes INFINITY I and the OMEGA OTA improvements. Source-first Home, direct Swift browse/genre policies, cinematic hero, profile-specific browse scope, full shelf navigation and new Title Space filters. See [INFINITY II handoff](docs/INFINITY_II_CINEMA_HANDOFF.md). Select Settings → Experience → Netflix-inspired theme and Cinematic layout for the intended TV experience; navigation can be switched to Sidebar. Upload the complete cumulative ZIP using the existing workflow.
+
+### CINEMATIC 02 — IMMERSION 1.2.2 source candidate
+Includes CINEMATIC 01. Kinetiq Original and Netflix-inspired themes now have a persistent, focus-responsive Home preview on supported screen sizes, expanding navigation, improved shelf/title return focus, compact Search/My List actions, refreshed Calendar and Settings, and memory-pressure artwork cleanup. The ZIP is a complete cumulative source snapshot for the existing importer. See [CINEMATIC 02 handoff](docs/CINEMATIC_02_HANDOFF.md). Local policy/syntax checks passed; the new Android build and device behavior are not yet verified.

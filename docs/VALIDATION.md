@@ -56,3 +56,6 @@ Local: 104 portable policy assertions, prior 69/36/25 portable assertions, 21 JS
 
 ## INFINITY I 1.1.0
 175 new portable Kotlin assertions, 529 earlier portable assertions across 11 suites, 21 existing Node fixtures; 78 Kotlin/Gradle source files PSI parsed without syntax errors. Five new Android JUnit methods supplied, not executed locally. Exact source baseline and ledger checks, ZIP/XML/JSON integrity. No Android SDK/Gradle/JNI compilation or live API/device testing performed. Existing OTA and signing preserved. See INFINITY_I_HANDOFF.md.
+
+## CINEMATIC 02 — IMMERSION 1.2.2
+The 1.2.1 source snapshot matches live main's 130 managed paths/blob manifest fingerprint; prior Android CI run 46985319147 passed. Local 1.2.2: 17,730 new portable Kotlin assertions, 6,301 previous portable assertions (24,031 total), 21 Node bridge fixture checks and 86 Kotlin/Gradle PSI syntax parses passed. Six JUnit methods added for CI; full new Android compilation/lint, hardware UI, playback, OTA and memory benchmarking pending. See CINEMATIC_02_HANDOFF.md.
