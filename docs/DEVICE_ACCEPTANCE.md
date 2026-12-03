@@ -30,3 +30,8 @@ For 0.2.0 add the default repository, package review and custom dialog cases fro
 - Verify previous/next and autoplay with two consecutive actual episodes; ensure Binge Guard and incognito work. The activity transition is not seamless; keep this item open.
 - Test Live channel catalogues, favorites and channel resolution. Confirm no fabricated EPG.
 - AniList exact match, optional TMDB token + explicit season, no identity rewrites. Exercise low-storage and low-RAM constraints.
+
+## CINEMATIC 05 motion and artwork acceptance (not run locally)
+- Use both Kinetiq Original and Netflix-inspired themes, then an alternate theme; exercise rapid directional presses across several shelves, repeated Home / category / detail transitions, and enter/leave the sidebar. Verify the currently focused item stays actionable, correct title/art appears, old art disappears, and no blank or overlapping controls remain.
+- Toggle profile Reduce Motion, then system animator duration scale off, verifying no new motion except static focus feedback. Repeat in low-RAM mode and with slow/missing image URLs. Confirm pending image transfers cancel on leaving the screen and priority preview loads before queued posters. Do not equate queue policy with observed network ordering.
+- Measure before and after against the same catalogue/device using `adb shell dumpsys meminfo com.kinetiq.player.fireos` and `adb shell dumpsys gfxinfo com.kinetiq.player.fireos framestats`. Record build, device, memory class, frame time, slow frames and peak memory after at least 10 minutes of repeated remote browsing. No measurement or certification is claimed by this candidate.

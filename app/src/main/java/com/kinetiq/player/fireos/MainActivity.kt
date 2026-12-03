@@ -199,11 +199,13 @@ class MainActivity : Activity() {
     }
     private fun premiumUi()=Themes.current.id in setOf("signature","cinema")
     private fun cinemaInk()=Themes.mix(ink,Color.BLACK,.45f)
+    private fun motionEnabled()=MotionPolicy.enabled(profile?.let{!store.reduceMotion(it.id)}==true,android.animation.ValueAnimator.areAnimatorsEnabled())
+    private val motionEasing by lazy { android.view.animation.PathInterpolator(.2f,.75f,.25f,1f) }
+    private fun motionCurve()=motionEasing
     private fun styleFocus(v:View,onFocused:(()->Unit)?=null,artCard:Boolean=false){v.setOnFocusChangeListener{view,focused->
-        val motion=profile?.let{!store.reduceMotion(it.id)}==true&&(!lowMemory||artCard)
-        val scale=if(focused&&motion&&(artCard||experience().focus==OmegaPolicy.Focus.LIFT))if(lowMemory)1.025f else 1.045f else 1f
+        val spec=MotionPolicy.focus(focused,artCard,experience().focus==OmegaPolicy.Focus.LIFT,lowMemory,motionEnabled())
         view.animate().cancel()
-        if(motion)view.animate().scaleX(scale).scaleY(scale).setDuration(if(lowMemory)95 else if(focused)120 else 100).start()
+        if(spec.millis>0)view.animate().scaleX(spec.scale).scaleY(spec.scale).setDuration(spec.millis).setInterpolator(motionCurve()).start()
         else{view.scaleX=1f;view.scaleY=1f}
         if(focused){view.requestRectangleOnScreen(android.graphics.Rect(0,0,view.width,view.height),false);onFocused?.invoke()}
     }}
@@ -305,6 +307,8 @@ class MainActivity : Activity() {
                     if(expanded==value)return;expanded=value
                     base.layoutParams=base.layoutParams.apply{width=dp(ImmersionPolicy.navWidth(value))}
                     refresh()
+                    val duration=MotionPolicy.navDuration(lowMemory,motionEnabled())
+                    labels.forEach{(v,_,_)->v.animate().cancel();v.alpha=1f;if(duration>0&&value&&!v.hasFocus()){v.alpha=.65f;v.animate().alpha(1f).setDuration(duration).setInterpolator(motionCurve()).start()}}
                 }
                 navLabelRefresh={refresh()};refresh()
                 base.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{
@@ -357,7 +361,11 @@ class MainActivity : Activity() {
             if(premiumUi())nav(base,side)else legacyNav(base,side)
             base.addView(content,if(side)LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=dp(12)} else LinearLayout.LayoutParams(-1,0,1f))
         }
+        val pageMotion=MotionPolicy.pageDuration(lowMemory,motionEnabled())
+        val animatePage=premiumUi()&&oldPage.isNotBlank()&&oldPage!=screenKey&&pageMotion>0
+        if(animatePage){content.alpha=.86f;content.translationY=dp(4).toFloat()}
         setContentView(base);activeScroll=scroll;immersive()
+        if(animatePage)content.animate().alpha(1f).translationY(0f).setDuration(pageMotion).setInterpolator(motionCurve()).start()
         scroll.post{
             if(activeScroll!==scroll)return@post
             if(oldPage==screenKey){
@@ -589,14 +597,29 @@ class MainActivity : Activity() {
     }
     private fun stageHeight(width:Int)=CinematicPresentation.heroHeight(width,(resources.displayMetrics.heightPixels/resources.displayMetrics.density).toInt(),lowMemory)
     private fun heroArt(layer:FrameLayout,t:Title?,backdrop:Boolean,width:Int,height:Int){
-        layer.removeAllViews()
-        if(t==null)return
-        val allowMetadata=!backdrop&&t.moduleOrigin=="module"
-        if(t.art.isBlank()&&!allowMetadata)return
+        // Every replacement owns its callback; rapid focus changes cannot revive earlier art.
+        val ticket=Any();layer.tag=ticket
+        val duration=MotionPolicy.heroDuration(lowMemory,motionEnabled())
+        val allowMetadata=!backdrop&&t?.moduleOrigin=="module"
+        val previous=(if(layer.childCount>0)layer.getChildAt(layer.childCount-1) as? ImageView else null)?.takeIf{duration>0&&it.drawable!=null&&it.alpha>.05f}
+        for(i in layer.childCount-1 downTo 0){val child=layer.getChildAt(i);child.animate().cancel();if(child!==previous)layer.removeViewAt(i)}
+        if(t==null||t.art.isBlank()&&!allowMetadata){layer.removeAllViews();return}
         val artWidth=if(backdrop)width else (height*.68f).toInt().coerceAtLeast(90)
-        val image=art(t,artWidth,height,allowMetadata,false,profile?.let{!store.reduceMotion(it.id)}==true&&!lowMemory)
+        val image=art(t,artWidth,height,allowMetadata,false,false,true){ready->
+            if(layer.tag===ticket&&ready&&layer.childCount>0){
+                val incoming=layer.getChildAt(layer.childCount-1)
+                if(duration>0){incoming.animate().cancel();incoming.animate().alpha(1f).setDuration(duration).setInterpolator(motionCurve()).start()}
+                else incoming.alpha=1f
+            }
+        }
         image.scaleType=if(backdrop)ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
+        image.alpha=if(duration>0)0f else 1f
         layer.addView(image,FrameLayout.LayoutParams(if(backdrop)-1 else dp(artWidth),-1,Gravity.END or Gravity.CENTER_VERTICAL))
+        if(previous!=null){
+            previous.animate().alpha(0f).setDuration(duration).setInterpolator(motionCurve()).withEndAction{if(previous.parent===layer&&layer.tag===ticket)layer.removeView(previous)}.start()
+            // Bound retained art even if an animator is cancelled by the system.
+            layer.postDelayed({if(layer.tag===ticket&&previous.parent===layer)layer.removeView(previous)},duration+40L)
+        }
     }
     private fun cinematicStage(layer:FrameLayout):FrameLayout=FrameLayout(this).apply{
         addView(layer,FrameLayout.LayoutParams(-1,-1))
@@ -792,7 +815,7 @@ class MainActivity : Activity() {
             stage.addView(info,FrameLayout.LayoutParams(dp((width*.62f).toInt().coerceAtLeast(190).coerceAtMost(width)),-2,Gravity.START or Gravity.CENTER_VERTICAL));body.add(stage,-1,height,0)
         }else{val spec=Themes.layout();val hero=row();val info=col();info.add(text("FEATURED  /  ${t.kind.uppercase()}",13f,true).apply{setTextColor(Themes.current.accent)});info.add(text(t.name,experience().titleSize+9f,true));info.add(text(t.summary.ifBlank{"Explore the catalogue"},15f).apply{maxLines=3});info.add(button(tr("View title","Ansehen","İncele")){open(t)},165,48);hero.addView(info,LinearLayout.LayoutParams(0,-2,1f));hero.add(art(t,spec.heroWidth,spec.heroHeight),spec.heroWidth,spec.heroHeight,8);body.add(hero,-1,maxOf(210,spec.heroHeight+20))}
     }
-    private fun art(t:Title,w:Int,h:Int,allowMetadata:Boolean=false,placeholder:Boolean=true,fade:Boolean=false):ImageView=artworkLoader.view(t,dp(w),dp(h),moduleOrigins[t.source],allowMetadata,placeholder,fade)
+    private fun art(t:Title,w:Int,h:Int,allowMetadata:Boolean=false,placeholder:Boolean=true,fade:Boolean=false,priority:Boolean=false,onReady:((Boolean)->Unit)?=null):ImageView=artworkLoader.view(t,dp(w),dp(h),moduleOrigins[t.source],allowMetadata,placeholder,fade,priority,onReady)
     private fun rail(body:LinearLayout,label:String,items:List<Title>,empty:Boolean=false){
         if(items.isEmpty()&&!empty)return;val spec=Themes.layout();body.add(text(label,spec.sectionSize,true),-1,39)
         if(items.isEmpty()){body.add(text(tr("Nothing here yet.","Noch keine Inhalte.","Henüz içerik yok.")));return}

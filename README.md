@@ -83,3 +83,6 @@ Home → Explore includes nine independently sourced anime discovery collections
 
 ### CINEMATIC 04 — VISUAL UNITY 1.2.4 source candidate
 Movies and Series now offer optional TMDB-powered genre collections alongside provider browsing; Anime retains AniList discovery. Direct catalogue title screens use cinematic headers, paginated episode rows and progress indicators. Search, Settings, Update Center and category navigation share consistent visual treatment. TMDB metadata requires the existing user-owned read token (Settings → Sources & metadata); no token included. Metadata is not a guarantee of playback. See [CINEMATIC 04 handoff](docs/CINEMATIC_04_HANDOFF.md). Complete importer ZIP; local portable tests passed, new Android compilation and physical-device acceptance pending.
+
+### CINEMATIC 05 — MOTION & PERFORMANCE 1.2.5 source candidate
+Includes all prior CINEMATIC batches. Shared motion policy, focus-sensitive artwork work scheduling, cancellation of unused image requests, bounded hero fades and low-RAM artwork limits. Upload the complete cumulative ZIP to the existing repository importer; no Python, workflow change or signing changes on the owner side. See [CINEMATIC 05 handoff](docs/CINEMATIC_05_HANDOFF.md). Previous 1.2.4 Android CI passed; 1.2.5 awaits CI and real device acceptance.

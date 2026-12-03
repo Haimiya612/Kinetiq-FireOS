@@ -59,3 +59,7 @@ Local: 104 portable policy assertions, prior 69/36/25 portable assertions, 21 JS
 
 ## CINEMATIC 02 — IMMERSION 1.2.2
 The 1.2.1 source snapshot matches live main's 130 managed paths/blob manifest fingerprint; prior Android CI run 46985319147 passed. Local 1.2.2: 17,730 new portable Kotlin assertions, 6,301 previous portable assertions (24,031 total), 21 Node bridge fixture checks and 86 Kotlin/Gradle PSI syntax parses passed. Six JUnit methods added for CI; full new Android compilation/lint, hardware UI, playback, OTA and memory benchmarking pending. See CINEMATIC_02_HANDOFF.md.
+
+## CINEMATIC 05 / 1.2.5
+
+1.2.4 Android CI run 47127490338 passed. Local 1.2.5: 4,116 new portable assertions plus 99,425 prior assertions across 17 smoke programs (103,541 total); two Node fixtures, 21 assertions; 95 Kotlin/Gradle PSI parses, zero syntax errors. Four new JUnit methods included for CI, not executed here. No Android compile/lint/emulator, JNI, actual TV frame timing, memory measurements, authenticated metadata, playback or OTA test for the new candidate. See CINEMATIC_05_HANDOFF.md.
