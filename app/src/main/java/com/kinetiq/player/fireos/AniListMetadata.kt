@@ -9,7 +9,7 @@ import java.util.concurrent.TimeUnit
 /** Optional public metadata lookup; never used to rewrite a module or episode identity. */
 object AniListMetadata {
     data class Supplement(val name:String,val cover:String,val episodeCount:Int?,val description:String,val year:Int?,val genres:List<String>,val id:Int=0)
-    data class PublicTitle(val id:Int,val title:String,val aliases:List<String>,val cover:String,val genres:List<String>,val year:Int?,val description:String="",val premiere:String="",val episodeCount:Int?=null,val averageScore:Int?=null,val status:String="")
+    data class PublicTitle(val id:Int,val title:String,val aliases:List<String>,val cover:String,val genres:List<String>,val year:Int?,val description:String="",val premiere:String="",val episodeCount:Int?=null,val averageScore:Int?=null,val status:String="",val banner:String="")
     data class Extras(val trailer:String?,val related:List<PublicTitle>,val recommendations:List<PublicTitle>)
     data class Airing(val id:Int,val episode:Int,val at:Long,val media:PublicTitle)
     data class PublicPage(val titles:List<PublicTitle>,val airings:List<Airing>,val more:Boolean)
@@ -19,10 +19,11 @@ object AniListMetadata {
         val t=m.optJSONObject("title")?:return null
         val name=t.first("english","userPreferred","romaji","native").take(240);if(name.isBlank())return null
         val cover=m.optJSONObject("coverImage")?.first("extraLarge","large").orEmpty()
-        val safe=Policy.https(cover)?.takeIf{Policy.host(it) in listOf("s4.anilist.co","s3.anilist.co","img.anili.st")}.orEmpty()
+        val safe=VisionPolicy.metadataArtwork(cover)
+        val banner=VisionPolicy.metadataArtwork(m.first("bannerImage"))
         val date=m.optJSONObject("startDate");val y=date?.optInt("year")?.takeIf{it in 1900..2200};val month=date?.optInt("month")?.takeIf{it in 1..12};val day=date?.optInt("day")?.takeIf{it in 1..31}
         val premiere=if(y==null)"Date TBA" else if(month==null)"$y" else if(day==null)String.format(java.util.Locale.ROOT,"%04d-%02d",y,month) else runCatching{java.time.LocalDate.of(y,month,day).toString()}.getOrDefault("$y")
-        return PublicTitle(m.optInt("id"),name,(listOf("english","romaji","native","userPreferred").map{t.first(it)}+strings(m.optJSONArray("synonyms"),24)).filter{it.isNotBlank()}.distinct(),safe,strings(m.optJSONArray("genres"),12),m.optInt("seasonYear").takeIf{it>0}?:y,m.first("description").replace(Regex("<[^>]*>")," ").take(800),premiere,m.optInt("episodes").takeIf{it>0},m.optInt("averageScore").takeIf{it in 1..100},m.first("status"))
+        return PublicTitle(m.optInt("id"),name,(listOf("english","romaji","native","userPreferred").map{t.first(it)}+strings(m.optJSONArray("synonyms"),24)).filter{it.isNotBlank()}.distinct(),safe,strings(m.optJSONArray("genres"),12),m.optInt("seasonYear").takeIf{it>0}?:y,m.first("description").replace(Regex("<[^>]*>")," ").take(800),premiere,m.optInt("episodes").takeIf{it>0},m.optInt("averageScore").takeIf{it in 1..100},m.first("status"),banner)
     }
     private const val PUBLIC_FIELDS="id type title{english romaji native userPreferred} synonyms genres coverImage{large extraLarge} isAdult seasonYear startDate{year month day} episodes averageScore status"
     @Synchronized fun publicPage(mode:String,page:Int,after:Long,before:Long,genre:String?=null,filter:InfinityPolicy.DiscoveryFilter=InfinityPolicy.DiscoveryFilter()):PublicPage {
@@ -31,7 +32,7 @@ object AniListMetadata {
         val query=when(mode){
             "airing"->{require(before>after&&before-after<=15*86400L);vars.put("after",after).put("before",before);"query (\$page:Int!,\$after:Int!,\$before:Int!){ Page(page:\$page,perPage:50){pageInfo{hasNextPage} airingSchedules(airingAt_greater:\$after,airingAt_lesser:\$before,sort:TIME){id episode airingAt media{$PUBLIC_FIELDS}}}}"}
             "premieres"->"query (\$page:Int!){Page(page:\$page,perPage:40){pageInfo{hasNextPage} media(type:ANIME,status:NOT_YET_RELEASED,sort:START_DATE,isAdult:false){$PUBLIC_FIELDS}}}"
-            "discover"->{vars.put("genre",genre?:JSONObject.NULL).put("status",if(filter.finished)"FINISHED" else JSONObject.NULL).put("max",filter.exclusiveMaximum?:JSONObject.NULL).put("sort",org.json.JSONArray(listOf(filter.sort.api)));"query (\$page:Int!,\$genre:String,\$status:MediaStatus,\$max:Int,\$sort:[MediaSort]){Page(page:\$page,perPage:30){pageInfo{hasNextPage} media(type:ANIME,genre:\$genre,status:\$status,episodes_lesser:\$max,sort:\$sort,isAdult:false){$PUBLIC_FIELDS}}}"}
+            "discover"->{vars.put("genre",genre?:JSONObject.NULL).put("status",if(filter.finished)"FINISHED" else JSONObject.NULL).put("max",filter.exclusiveMaximum?:JSONObject.NULL).put("sort",org.json.JSONArray(listOf(filter.sort.api)));"query (\$page:Int!,\$genre:String,\$status:MediaStatus,\$max:Int,\$sort:[MediaSort]){Page(page:\$page,perPage:30){pageInfo{hasNextPage} media(type:ANIME,genre:\$genre,status:\$status,episodes_lesser:\$max,sort:\$sort,isAdult:false){$PUBLIC_FIELDS bannerImage description(asHtml:false)}}}"}
             else->error("Unknown metadata mode")
         }
         val payload=JSONObject().put("query",query).put("variables",vars)

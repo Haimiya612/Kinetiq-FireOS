@@ -62,7 +62,15 @@ class MainActivity : Activity() {
     private var homeAttemptKey=""
     private var homeStatus=""
     private var homeLoading=false
-    private data class HeroChoice(val key:String,val source:String,val name:String,val facts:String,val synopsis:String,val artwork:Title?,val wide:Boolean,val primaryLabel:String,val primary:()->Unit,val favorite:(()->Unit)?=null,val browse:(()->Unit)?=null)
+    private var visionCollection:VisionPolicy.Collection?=null
+    private var visionResult:AniListMetadata.PublicPage?=null
+    private var visionPage=1
+    private var visionOffset=0
+    private var visionStatus=""
+    private var visionEpoch=0L
+    private var visionRequest:VisionPolicy.Request?=null
+    private var visionInFlight=false
+    private data class HeroChoice(val key:String,val source:String,val name:String,val facts:String,val synopsis:String,val artwork:Title?,val wide:Boolean,val primaryLabel:String,val primary:()->Unit,val favorite:(()->Unit)?=null,val browse:(()->Unit)?=null,val tint:Int?=null,val metadataOnly:Boolean=false)
     private var homePreview: ((HeroChoice)->Unit)?=null
     private var homeStageHost:LinearLayout?=null
     private var previewContext:ImmersionPolicy.Context?=null
@@ -89,6 +97,9 @@ class MainActivity : Activity() {
     private var publicGeneration=0
     private var publicFavoritesOnly=false
     private var searchReturnPage:String?=null
+    private var homeSearchOwner:String?=null
+    private var homeSearchReturnFocus:String?=null
+    private var homeSearchReturnScroll=0
     private val publicIo=Executors.newSingleThreadExecutor()
     private var discoveryKind="All"
     private var detailsSupplement:ModuleResultDecoder.Media?=null
@@ -221,8 +232,8 @@ class MainActivity : Activity() {
         setPadding(dp(if(premiumUi())22 else 32),dp(if(premiumUi())14 else 20),dp(if(premiumUi())22 else 32),dp(if(premiumUi())14 else 20));clipChildren=false;clipToPadding=false
     }
     private fun immersive(){window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY}
-    private fun selectProfile(p:Profile){homeScope=store.homeScope(p.id);homeGenreId=null;homeCategoryId=null;homeShelfId=null;homeShelfOffset=0;profile=p;omega.setLastProfile(p.id);page="Home";query="";searchKind="all";searchSource="all";railPage=0;settingsGroup=OmegaPolicy.Settings.EXPERIENCE;render()}
-    private fun showProfiles(){homePreviewTask?.let{main.removeCallbacks(it)};homePreview=null;homeStageHost=null;previewContext=null;previewKey=null;navLabelRefresh=null;navRailHost=null;navReturnView=null;navContent=null;updateShortcut=null;activeScroll=null;renderedPage="";LibrarySnapshot.clear();collectionId=null;collectionOffset=0;cancelModuleTask();publicGeneration++;publicBusy=false;publicResult=null;publicFavoritesOnly=false;searchReturnPage=null;homeShelves=emptyList();homeAttemptKey="";homeStatus="";moduleHit=null;moduleHits=emptyList();moduleChapters=emptyList();moduleSearchQuery="";moduleSearchDraft="";searchReport=emptyList();discoverySource=null;discoveryShelves=emptyList();discoveryCards=emptyList();discoveryFeedId=null;liveSource=null;liveChannels=emptyList();livePlayingId=null;plansOffset=0;queueOffset=0;profile=null;selected=null;Themes.select("signature");val base=root();base.gravity=Gravity.CENTER;val heading=Themes.header(this,large=true);base.add(heading,-2);base.add(text(tr("Who's watching?","Wer schaut gerade?","Kim izliyor?"),34f,true).apply{gravity=Gravity.CENTER});val rr=row();rr.gravity=Gravity.CENTER
+    private fun selectProfile(p:Profile){clearVision();homeScope=store.homeScope(p.id);homeGenreId=null;homeCategoryId=null;homeShelfId=null;homeShelfOffset=0;profile=p;omega.setLastProfile(p.id);page="Home";query="";searchKind="all";searchSource="all";railPage=0;settingsGroup=OmegaPolicy.Settings.EXPERIENCE;render()}
+    private fun showProfiles(){clearVision();homePreviewTask?.let{main.removeCallbacks(it)};homePreview=null;homeStageHost=null;previewContext=null;previewKey=null;navLabelRefresh=null;navRailHost=null;navReturnView=null;navContent=null;updateShortcut=null;activeScroll=null;renderedPage="";LibrarySnapshot.clear();collectionId=null;collectionOffset=0;cancelModuleTask();publicGeneration++;publicBusy=false;publicResult=null;publicFavoritesOnly=false;searchReturnPage=null;homeShelves=emptyList();homeAttemptKey="";homeStatus="";moduleHit=null;moduleHits=emptyList();moduleChapters=emptyList();moduleSearchQuery="";moduleSearchDraft="";searchReport=emptyList();discoverySource=null;discoveryShelves=emptyList();discoveryCards=emptyList();discoveryFeedId=null;liveSource=null;liveChannels=emptyList();livePlayingId=null;plansOffset=0;queueOffset=0;profile=null;selected=null;Themes.select("signature");val base=root();base.gravity=Gravity.CENTER;val heading=Themes.header(this,large=true);base.add(heading,-2);base.add(text(tr("Who's watching?","Wer schaut gerade?","Kim izliyor?"),34f,true).apply{gravity=Gravity.CENTER});val rr=row();rr.gravity=Gravity.CENTER
         store.profiles().forEach{p->val card=col().apply{gravity=Gravity.CENTER;isFocusable=true;isClickable=true;id=View.generateViewId();background=artworkCardBg();contentDescription="Profile ${p.name}";setOnClickListener{selectProfile(p)};styleFocus(this)}
             val avatar=text(p.name.take(1).uppercase(java.util.Locale.ROOT),38f,true).apply{gravity=Gravity.CENTER;background=rounded(colors[Math.floorMod(p.color,colors.size)],20);setTextColor(Color.WHITE)};card.add(avatar,104,104,6);card.add(text(p.name,17f,true).apply{gravity=Gravity.CENTER;maxLines=1},124,34,2);rr.add(card,136,166,8)}
         if(store.profiles().size<8)rr.add(button(tr("+ Profile","+ Profil","+ Profil")){editName(null)},136,166,8)
@@ -337,7 +348,13 @@ class MainActivity : Activity() {
         setContentView(base);activeScroll=scroll;immersive()
         scroll.post{
             if(activeScroll!==scroll)return@post
-            if(oldPage==screenKey){scroll.scrollTo(0,oldScroll);if(oldTag?.startsWith("focus:")==true)base.findViewWithTag<View>(oldTag)?.requestFocus()}
+            if(oldPage==screenKey){
+                scroll.scrollTo(0,oldScroll)
+                if(oldTag?.startsWith("focus:")==true){
+                    val restored=base.findViewWithTag<View>(oldTag)?.requestFocus()==true
+                    if(!restored&&screenKey=="Home"&&oldTag.startsWith("focus:vision:"))base.findViewWithTag<View>("focus:vision:collection:${visionCollection?.id?:VisionPolicy.collections.first().id}")?.requestFocus()
+                }
+            }
             else if(screenKey=="Home")base.findViewWithTag<View>("focus:home:hero")?.requestFocus()
             else if(screenKey=="ModuleTitle")base.findViewWithTag<View>("focus:title:play")?.requestFocus()
             else if(selected!=null)base.findViewWithTag<View>("focus:direct:play")?.requestFocus()
@@ -379,10 +396,10 @@ class MainActivity : Activity() {
     private fun setHomeProvider(p:Profile,id:String){
         if(profile?.id!=p.id)return;cancelModuleTask();store.setHomeProvider(p.id,id);homeShelves=emptyList();homeAttemptKey="";homeStatus="";homeCategoryId=null;homeGenreId=null;homeShelfId=null;homeShelfOffset=0;homeScope=CinemaHomePolicy.Scope.FOR_YOU;store.setHomeScope(p.id,homeScope);page="Home";render()
     }
-    private fun homeSearch(source:String="all",initialQuery:String=""){cancelModuleTask();selected=null;moduleHit=null;moduleSearchSource=source;moduleSearchDraft=initialQuery;moduleSearchQuery=initialQuery;moduleHits=emptyList();searchReport=emptyList();runtimeMessage="";searchReturnPage="Home";page="ModuleSearch";render();if(initialQuery.isNotBlank())searchModules()}
+    private fun homeSearch(source:String="all",initialQuery:String=""){homeSearchOwner=profile?.id;homeSearchReturnFocus=currentFocus?.tag as? String;homeSearchReturnScroll=activeScroll?.scrollY?:0;cancelModuleTask();moduleResultPage=0;selected=null;moduleHit=null;moduleSearchSource=source;moduleSearchDraft=initialQuery;moduleSearchQuery=initialQuery;moduleHits=emptyList();searchReport=emptyList();runtimeMessage="";searchReturnPage="Home";page="ModuleSearch";render();if(initialQuery.isNotBlank())searchModules()}
     private fun cinemaHome(body:LinearLayout,p:Profile){
         val m=selectedHomeProvider(p);val id=store.homeProvider(p.id)
-        val toolbar=row();toolbar.addView(button("${m?.id?:if(id.isBlank())"Your library" else "Source unavailable"}  ▾"){pickHomeProvider(p)}.apply{tag="focus:home:provider";gravity=Gravity.CENTER_VERTICAL;maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END},LinearLayout.LayoutParams(0,dp(48),1f));toolbar.add(button("Search"){homeSearch()},-2,46,3);if(premiumUi()&&contentWidthDp()>=600)toolbar.add(button("Discover"){openPublic("discover")},-2,46,3);toolbar.add(button("Video / Live"){SignatureDialog.show(this,"Media mode",choices=listOf(SignatureDialog.Choice("Video",true){},SignatureDialog.Choice("Live TV"){cancelModuleTask();page="Live";render()}))},-2,46,3);body.add(toolbar,-1,54,0)
+        val toolbar=row();toolbar.addView(button("${m?.id?:if(id.isBlank())"Your library" else "Source unavailable"}  ▾"){pickHomeProvider(p)}.apply{tag="focus:home:provider";gravity=Gravity.CENTER_VERTICAL;maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END},LinearLayout.LayoutParams(0,dp(48),1f));toolbar.add(button("Search"){homeSearch()},-2,46,3);if(premiumUi()&&contentWidthDp()>=600)toolbar.add(button("Discover"){homeScope=CinemaHomePolicy.Scope.EXPLORE;store.setHomeScope(p.id,homeScope);homeCategoryId=null;homeGenreId=null;render()},-2,46,3);toolbar.add(button("Video / Live"){SignatureDialog.show(this,"Media mode",choices=listOf(SignatureDialog.Choice("Video",true){},SignatureDialog.Choice("Live TV"){cancelModuleTask();page="Live";render()}))},-2,46,3);body.add(toolbar,-1,54,0)
         val scopes=row();CinemaHomePolicy.Scope.entries.forEach{scope->scopes.add(button(scope.label){homeScope=scope;store.setHomeScope(p.id,scope);homeCategoryId=null;homeGenreId=null;render()}.apply{tag="focus:home:scope:${scope.name}";if(premiumUi()){background=StateListDrawable().apply{addState(intArrayOf(android.R.attr.state_focused),rounded(Color.WHITE,20));addState(intArrayOf(),rounded(if(homeScope==scope)Themes.mix(ink,Themes.current.accent,.26f) else Color.TRANSPARENT,20,if(homeScope==scope)Themes.current.accent else 0))};setTextColor(android.content.res.ColorStateList(arrayOf(intArrayOf(android.R.attr.state_focused),intArrayOf()),intArrayOf(Color.BLACK,Color.WHITE)))}else if(homeScope==scope)setTextColor(Themes.current.accent)},-2,38,3)};body.add(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(scopes)},-1,50,0)
         val allSaved=store.moduleTitles(p.id);val fav=store.favorites(p.id);val progress=store.titleProgress(p.id)
         fun key(hit:Pair<String,ModuleResultDecoder.Media>)=Policy.key(hit.first,hit.second.id,"")
@@ -392,7 +409,9 @@ class MainActivity : Activity() {
         val recent=allSaved.filter{latest(it)!=null}.sortedByDescending{latest(it)?.updated?:0}
         val shelves=if(m!=null)homeVisible(p,m) else emptyList()
         if(premiumUi()&&cinematic(p)){
-            val context=ImmersionPolicy.Context(p.id,id,m?.digest.orEmpty(),homeScope.name,homeGenreId.orEmpty(),homeCategoryId.orEmpty())
+            val collection=visionCollection?.takeIf{homeScope==CinemaHomePolicy.Scope.EXPLORE}
+            val metadataChoices=collection?.let{c->visionVisible(c).drop(visionOffset).take(VisionPolicy.pageSize(lowMemory)).map{visionChoice(p,c,it)}}.orEmpty()
+            val context=ImmersionPolicy.Context(p.id,id,m?.digest.orEmpty(),homeScope.name,homeGenreId.orEmpty(),homeCategoryId.orEmpty()+"|"+collection?.id.orEmpty())
             val personal=if(homeScope==CinemaHomePolicy.Scope.FOR_YOU)(continues.take(CinemaHomePolicy.pageSize(lowMemory))+favorites.take(CinemaHomePolicy.pageSize(lowMemory))+CinemaHomePolicy.recent(recent,continues,favorites,::key).take(CinemaHomePolicy.pageSize(lowMemory))).distinctBy{key(it)} else emptyList()
             val savedChoices=personal.mapNotNull{hit->moduleList.firstOrNull{it.id==hit.first&&modules.enabled(it)}?.let{moduleChoice(p,it,hit.second)}}
             val choices=if(m!=null)shelves.take(if(lowMemory)4 else 8).flatMap{sh->sh.cards.take(CinemaHomePolicy.pageSize(lowMemory))}.distinctBy{it.id}.map{moduleChoice(p,m,it)} else {
@@ -403,12 +422,13 @@ class MainActivity : Activity() {
                 }else emptyList()
                 (personalDirect+direct.groupBy{it.kind}.values.flatMap{it.take(18)}).distinctBy{it.key}.map{directChoice(p,it)}
             }
-            val initial=if(m!=null)choices.firstOrNull()?:savedChoices.firstOrNull{it.source==m.id}?:moduleChoice(p,m,null) else savedChoices.firstOrNull()?:choices.firstOrNull()?:emptyChoice(p)
-            val candidates=(choices+savedChoices+initial).distinctBy{it.key}
+            val initial=metadataChoices.firstOrNull()?:collection?.let{visionEmptyChoice(p,it)}?:if(m!=null)choices.firstOrNull()?:savedChoices.firstOrNull{it.source==m.id}?:moduleChoice(p,m,null) else savedChoices.firstOrNull()?:choices.firstOrNull()?:emptyChoice(p)
+            val candidates=(choices+savedChoices+metadataChoices+initial).distinctBy{it.key}
             val restore=ImmersionPolicy.restoreKey(previewContext,context,previewKey,candidates.map{it.key})
             previewContext=context
             premiumHomeHero(body,p,candidates.firstOrNull{it.key==restore}?:initial)
         }
+        if(homeScope==CinemaHomePolicy.Scope.EXPLORE&&premiumUi())visionRail(body,p)
         if(m!=null){
             val sourceShelves=validHomeShelves(p,m)
             if(homeScope==CinemaHomePolicy.Scope.EXPLORE){val filters=row();filters.add(button("Genre: ${CinemaHomePolicy.genre(homeGenreId)?.title?:"All"}"){SignatureDialog.show(this,"Explore genres","Matches real provider shelf labels. Other genres can be explored via AniList.",listOf(SignatureDialog.Choice("All genres",homeGenreId==null){homeGenreId=null;render()})+CinemaHomePolicy.genres.map{g->SignatureDialog.Choice(g.title,homeGenreId==g.id){homeGenreId=g.id;homeCategoryId=null;render()}})},-2,42,3);filters.add(button("Category: ${sourceShelves.firstOrNull{it.id==homeCategoryId}?.title?:"All"}"){SignatureDialog.show(this,"Provider categories",choices=listOf(SignatureDialog.Choice("All categories",homeCategoryId==null){homeCategoryId=null;render()})+sourceShelves.map{sh->SignatureDialog.Choice(sh.title,homeCategoryId==sh.id){homeCategoryId=sh.id;homeGenreId=null;render()}})},-2,42,3);filters.add(button("Anime discovery"){openPublic("discover")},-2,42,3);body.add(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(filters)},-1,50,0)}
@@ -455,11 +475,16 @@ class MainActivity : Activity() {
         layer.addView(image,FrameLayout.LayoutParams(if(backdrop)-1 else dp(artWidth),-1,Gravity.END or Gravity.CENTER_VERTICAL))
     }
     private fun cinematicStage(layer:FrameLayout):FrameLayout=FrameLayout(this).apply{
-        val dark=cinemaInk()
-        background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Themes.mix(dark,Themes.current.accent,.17f),dark))
         addView(layer,FrameLayout.LayoutParams(-1,-1))
-        addView(View(this@MainActivity).apply{background=GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,intArrayOf(dark,dark,Color.argb(208,Color.red(dark),Color.green(dark),Color.blue(dark)),Color.TRANSPARENT))},FrameLayout.LayoutParams(-1,-1))
-        addView(View(this@MainActivity).apply{background=GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,intArrayOf(Color.TRANSPARENT,Color.TRANSPARENT,dark))},FrameLayout.LayoutParams(-1,-1))
+        addView(View(this@MainActivity),FrameLayout.LayoutParams(-1,-1))
+        addView(View(this@MainActivity),FrameLayout.LayoutParams(-1,-1))
+        applyStagePalette(this,null)
+    }
+    private fun applyStagePalette(stage:FrameLayout,tint:Int?){
+        val dark=cinemaInk();val base=if(tint==null)dark else Themes.mix(dark,tint,.14f)
+        stage.background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Themes.mix(base,tint?:Themes.current.accent,.24f),dark))
+        stage.getChildAt(1).background=GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,intArrayOf(base,base,Color.argb(205,Color.red(base),Color.green(base),Color.blue(base)),Color.TRANSPARENT))
+        stage.getChildAt(2).background=GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,intArrayOf(Color.TRANSPARENT,Color.TRANSPARENT,dark))
     }
     private fun availableHeightDp()=(resources.displayMetrics.heightPixels/resources.displayMetrics.density).toInt()-(if(premiumUi())28 else 40)-(if(profile?.let{side(it)}==true)0 else 58)
     private fun moduleChoice(p:Profile,m:ModuleCandidate,item:ModuleResultDecoder.Media?):HeroChoice{
@@ -493,7 +518,8 @@ class MainActivity : Activity() {
         fun display(choice:HeroChoice){
             if(activeKey==choice.key)return
             activeKey=choice.key;current=choice;previewKey=choice.key
-            eyebrow.text=if(choice.source=="KINETIQ")"KINETIQ" else if(choice.artwork?.moduleOrigin=="module"||choice.browse!=null)"ON ${choice.source.uppercase(java.util.Locale.ROOT)}" else "FEATURED"
+            applyStagePalette(stage,choice.tint);eyebrow.setTextColor(choice.tint?.let{Themes.mix(it,Color.WHITE,.45f)}?:Themes.current.accent)
+            eyebrow.text=if(choice.metadataOnly)"ANILIST  /  DISCOVERY" else if(choice.source=="KINETIQ")"KINETIQ" else if(choice.artwork?.moduleOrigin=="module"||choice.browse!=null)"ON ${choice.source.uppercase(java.util.Locale.ROOT)}" else "FEATURED"
             name.text=choice.name;facts.text=choice.facts;facts.visibility=if(choice.facts.isBlank()||height<175)View.GONE else View.VISIBLE
             description.text=choice.synopsis;description.visibility=if(choice.synopsis.isBlank()||height<175)View.GONE else View.VISIBLE
             primary.text=choice.primaryLabel;favorite.visibility=if(choice.favorite==null&&choice.browse==null)View.GONE else View.VISIBLE;favorite.text=if(choice.browse!=null)"Browse source" else if(choice.key in store.favorites(p.id))"✓ My List" else "+ My List"
@@ -502,6 +528,104 @@ class MainActivity : Activity() {
         display(initial)
         homePreview={choice->if(stage.isAttachedToWindow&&profile?.id==p.id)display(choice)}
         if(host!=null){host.visibility=View.VISIBLE;host.add(stage,-1,height,0)}else body.add(stage,-1,height,0)
+    }
+    private fun clearVision(){
+        visionEpoch++;visionRequest=null;visionCollection=null;visionResult=null;visionPage=1;visionOffset=0;visionStatus=""
+    }
+    private fun visionVisible(c:VisionPolicy.Collection)=VisionPolicy.visible(c,visionResult?.titles.orEmpty(),{it.id},{it.genres})
+    private fun requestVision(p:Profile,c:VisionPolicy.Collection,index:Int){
+        if(visionInFlight||profile?.id!=p.id||page!="Home"||homeScope!=CinemaHomePolicy.Scope.EXPLORE)return
+        val request=VisionPolicy.Request(p.id,c.id,index,++visionEpoch)
+        if(!VisionPolicy.valid(request))return
+        visionRequest=request;visionInFlight=true;visionCollection=c;visionResult=null;visionPage=index;visionOffset=0;visionStatus="Loading ${c.title}…";render()
+        publicIo.execute{
+            val result=runCatching{AniListMetadata.publicPage("discover",index,0,0,c.genre)}
+            main.post{
+                visionInFlight=false
+                if(isDestroyed||isFinishing)return@post
+                if(VisionPolicy.accepts(visionRequest,request,profile?.id)){
+                    visionRequest=null
+                    result.onSuccess{visionResult=it;visionStatus=""}.onFailure{visionStatus="AniList unavailable. Select Retry to try again."}
+                }
+                if(page=="Home"&&homeScope==CinemaHomePolicy.Scope.EXPLORE&&selected==null)render()
+            }
+        }
+    }
+    private fun visionEmptyChoice(p:Profile,c:VisionPolicy.Collection)=HeroChoice(
+        VisionPolicy.key(c,0),"ANILIST",c.title,"DISCOVERY  •  NOT A SOURCE CATALOGUE",c.subtitle,null,false,
+        if(visionInFlight)"Loading…" else "Load collection",{requestVision(p,c,visionPage)},tint=c.tint,metadataOnly=true)
+    private fun visionChoice(p:Profile,c:VisionPolicy.Collection,t:AniListMetadata.PublicTitle):HeroChoice{
+        val hidden=SpoilerShield.protectExtras(store.spoilerDepth(p.id),false)
+        val wide=!hidden&&t.banner.isNotBlank()
+        val artTitle=Title("anilist",t.id.toString()+if(wide)":banner" else "",t.title,"anime","",if(wide)t.banner else t.cover,emptyList())
+        val facts=listOfNotNull(t.year?.toString(),t.episodeCount?.let{"$it episodes"},t.genres.take(2).joinToString(" • ").takeIf{it.isNotBlank()}).joinToString("  •  ")
+        return HeroChoice(VisionPolicy.key(c,t.id),"ANILIST",t.title,facts,if(hidden)"Title information hidden by Spoiler Shield." else t.description.ifBlank{"AniList metadata • Search sources to check availability."},artTitle,wide,"Explore title",{showVisionTitle(p,t)},tint=c.tint,metadataOnly=true)
+    }
+    private fun showVisionTitle(p:Profile,t:AniListMetadata.PublicTitle){
+        if(profile?.id!=p.id)return
+        val chosen=selectedHomeProvider(p)
+        val choices=mutableListOf(SignatureDialog.Choice("Search all approved sources"){homeSearch("all",t.title.take(200))})
+        val aliases=(listOf(t.title)+t.aliases).distinct()
+        if(chosen!=null){
+            choices.add(SignatureDialog.Choice("Search ${chosen.id}"){homeSearch(chosen.id,t.title.take(200))})
+            if(chosen.category.contains("anime",true)){
+                val match=VisionPolicy.uniqueTitleMatch(aliases,t.year,validHomeShelves(p,chosen).flatMap{it.cards},{it.id},{it.title},{it.year.toIntOrNull()?.takeIf{y->y in 1900..2200}})
+                if(match!=null)choices.add(0,SignatureDialog.Choice("Possible match · ${chosen.id}"){if(profile?.id==p.id&&moduleList.any{it.id==chosen.id&&it.digest==chosen.digest&&modules.enabled(it)})openModule(chosen.id to match)})
+            }
+        }else{
+            val direct=VisionPolicy.uniqueTitleMatch(aliases,t.year,loaded.filter{it.kind=="anime"},{it.key},{it.name},{null})
+            if(direct!=null)choices.add(0,SignatureDialog.Choice("Possible match · Direct catalogue"){if(profile?.id==p.id)loaded.firstOrNull{it.key==direct.key}?.let{open(it)}})
+        }
+        val alternatives=aliases.filter{!MetadataPolicy.exact(it,t.title)&&it.length<=200}.take(3)
+        if(alternatives.isNotEmpty())choices.add(SignatureDialog.Choice("Search an alternate title"){SignatureDialog.show(this,"Alternate titles","Choose a name to search across approved sources.",alternatives.map{name->SignatureDialog.Choice(name){homeSearch("all",name)}})})
+        SignatureDialog.show(this,t.title,"AniList metadata only. A possible catalogue match does not confirm availability, season or language.\n${t.genres.joinToString(" • ")}",choices)
+    }
+    private fun visionRail(body:LinearLayout,p:Profile){
+        body.add(text("Explore anime",25f,true),-1,36,0)
+        body.add(text("Powered by AniList metadata • separate from provider catalogues",12f),-1,23,0)
+        val tiles=VisionPolicy.collections.map{c->
+            col().apply{
+                id=View.generateViewId();tag="focus:vision:collection:${c.id}";isFocusable=true;isClickable=true;contentDescription="${c.title}, ${c.subtitle}"
+                setPadding(dp(12),dp(8),dp(10),dp(8))
+                val dark=Themes.mix(cinemaInk(),c.tint,.30f)
+                background=StateListDrawable().apply{
+                    addState(intArrayOf(android.R.attr.state_focused),rounded(Themes.mix(dark,c.tint,.26f),10,Color.WHITE))
+                    addState(intArrayOf(),rounded(dark,10,if(visionCollection==c)c.tint else 0))
+                }
+                add(text(c.title,17f,true).apply{maxLines=1},-1,29,0)
+                add(text(c.subtitle,11f).apply{maxLines=2;setTextColor(0xffe0e1e8.toInt())},-1,32,0)
+                setOnClickListener{if(visionCollection!=c||visionResult==null)requestVision(p,c,1)};styleFocus(this,artCard=true)
+            }
+        }
+        horizontalRail(body,tiles,176,81,94,4)
+        val c=visionCollection?:run{if(visionInFlight)body.add(text("Finishing the previous metadata request…",13f));return}
+        val heading=row();heading.addView(text(c.title,23f,true).apply{setTextColor(Themes.mix(c.tint,Color.WHITE,.45f))},LinearLayout.LayoutParams(0,dp(36),1f))
+        heading.add(button("Close"){clearVision();render()}.apply{tag="focus:vision:close"},-2,40,2);body.add(heading,-1,44,0)
+        if(visionStatus.isNotBlank())body.add(text(visionStatus,14f),-1,-2,2)
+        if(visionInFlight)return
+        val result=visionResult
+        if(result==null){body.add(button("Retry"){requestVision(p,c,visionPage)}.apply{tag="focus:vision:retry"},-2,42);return}
+        val titles=visionVisible(c);val size=VisionPolicy.pageSize(lowMemory)
+        visionOffset=visionOffset.coerceIn(0,((titles.size-1).coerceAtLeast(0)/size)*size)
+        if(titles.isEmpty())body.add(text("No matching metadata returned for this page.",14f))
+        val w=ImmersionPolicy.posterWidth(contentWidthDp(),availableHeightDp(),lowMemory);val h=w*3/2
+        val cards=titles.drop(visionOffset).take(size).map{t->
+            col().apply{
+                id=View.generateViewId();tag="focus:vision:title:${c.id}:${t.id}";isFocusable=true;isClickable=true;contentDescription="${t.title}, AniList metadata"
+                background=artworkCardBg();setPadding(dp(3),dp(3),dp(3),dp(3));setOnClickListener{showVisionTitle(p,t)}
+                val card=this;styleFocus(this,{schedulePreview(card){if(visionCollection==c&&profile?.id==p.id)visionChoice(p,c,t)else null}},true)
+                add(art(Title("anilist",t.id.toString(),t.title,"anime","",t.cover,emptyList()),w,h).apply{scaleType=ImageView.ScaleType.FIT_CENTER},w,h,0)
+                add(text(t.title,14f,true).apply{maxLines=2;ellipsize=android.text.TextUtils.TruncateAt.END},w,40,2)
+                add(text("ANILIST",10f,true).apply{setTextColor(Themes.mix(c.tint,Color.WHITE,.45f))},w,16,0)
+            }
+        }
+        if(cards.isNotEmpty())horizontalRail(body,cards,w+8,h+70,h+81,4)
+        val controls=row();controls.add(text("Page $visionPage",13f),-2,42)
+        if(visionOffset>0)controls.add(button("Previous titles"){visionOffset=(visionOffset-size).coerceAtLeast(0);render()}.apply{tag="focus:vision:previous-titles"},-2,42)
+        if(visionOffset+size<titles.size)controls.add(button("More titles"){visionOffset+=size;render()}.apply{tag="focus:vision:more-titles"},-2,42)
+        if(visionPage>1)controls.add(button("Previous page"){requestVision(p,c,visionPage-1)}.apply{tag="focus:vision:previous-page"},-2,42)
+        VisionPolicy.nextPage(visionPage,result.more)?.let{next->controls.add(button("Next page"){requestVision(p,c,next)}.apply{tag="focus:vision:next-page"},-2,42)}
+        body.add(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;isFocusable=false;addView(controls)},-1,54,0)
     }
     private fun legacyCinemaHero(body:LinearLayout,p:Profile,m:ModuleCandidate,item:ModuleResultDecoder.Media?){
         val width=contentWidthDp().coerceIn(240,1920);val height=CinemaHomePolicy.heroHeight(width,lowMemory);val stage=FrameLayout(this);stage.background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Themes.mix(ink,Themes.current.accent,.30f),ink));stage.clipToOutline=true
@@ -880,11 +1004,15 @@ class MainActivity : Activity() {
             if(extraHidden)body.add(button("Reveal related titles and trailers"){extrasRevealed=true;render()},-1,48)else{
                 body.add(text(if(titleSection=="Trailers")"Trailers and previews" else "Related anime and metadata",20f,true));val supplement=animeSupplement
                 if(isAnime&&supplement==null&&!runtimeBusy)body.add(button("Find AniList metadata"){lookupAniList(hit,moduleSearchGeneration,true)},-1,46)
+                if(VisionPolicy.trailerLookup(metadataVault.autoAniList(),extraHidden,titleSection,supplement?.id,titleExtrasBusy,titleExtras!=null,titleExtrasStatus)){
+                    val exactId=supplement!!.id;val owner=p.id;val activeHit=hit;val section=titleSection
+                    body.post{if(body.isAttachedToWindow&&page=="ModuleTitle"&&moduleHit==activeHit&&profile?.id==owner&&titleSection==section&&VisionPolicy.trailerLookup(metadataVault.autoAniList(),SpoilerShield.protectExtras(store.spoilerDepth(owner),extrasRevealed),titleSection,animeSupplement?.id,titleExtrasBusy,titleExtras!=null,titleExtrasStatus))loadTitleExtras(exactId)}
+                }
                 if(supplement!=null&&supplement.id>0&&!titleExtrasBusy&&titleExtras==null)body.add(button("Load trailers and recommendations"){loadTitleExtras(supplement.id)},-1,46)
                 if(titleExtrasStatus.isNotBlank())body.add(text(titleExtrasStatus,14f))
                 val extra=titleExtras
                 if(titleSection=="Trailers")extra?.trailer?.let{url->body.add(button("Open trailer (YouTube)"){val ok=runCatching{startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse(url)))}.isSuccess;if(!ok)SignatureDialog.show(this,"Trailer unavailable","No compatible external video application is installed.",emptyList())},-1,46)}
-                if(extra!=null&&titleSection=="Trailers"){if(extra.trailer==null)body.add(text("No supported trailer returned.",14f))}else if(extra!=null){if(extra.related.isNotEmpty())body.add(text("Related anime",18f,true));extra.related.forEach{related->body.add(button(related.title){showPublicTitle(related,false)},-1,46)};if(extra.recommendations.isNotEmpty())body.add(text("AniList recommendations",18f,true));extra.recommendations.forEach{related->body.add(button(related.title){showPublicTitle(related,false)},-1,46)};if(extra.related.isEmpty()&&extra.recommendations.isEmpty())body.add(text("No related or recommended anime returned.",14f))}else if(supplement==null)body.add(text("No exact AniList match loaded. Related metadata does not change the selected source.",15f))
+                if(extra!=null&&titleSection=="Trailers"){if(extra.trailer==null)body.add(text("No supported trailer returned.",14f))}else if(extra!=null){titleMetadataRail(body,"Related anime",extra.related,"related");titleMetadataRail(body,"AniList recommendations",extra.recommendations,"recommendations");if(extra.related.isEmpty()&&extra.recommendations.isEmpty())body.add(text("No related or recommended anime returned.",14f))}else if(supplement==null)body.add(text("No exact AniList match loaded. Related metadata does not change the selected source.",15f))
             }
         }else if(titleSection=="Source"){
             if(!runtimeBusy&&isAnime)body.add(button("Find AniList artwork and metadata"){lookupAniList(hit,moduleSearchGeneration,true)},-1,46)
@@ -899,21 +1027,38 @@ class MainActivity : Activity() {
             if(seasons.size>1)filters.add(button(episodeSeason?.let{"Season $it"}?:"All seasons"){SignatureDialog.show(this,"Season",choices=listOf(SignatureDialog.Choice("All seasons",episodeSeason==null){episodeSeason=null;episodePage=0;render()})+seasons.map{v->SignatureDialog.Choice("Season $v",episodeSeason==v){episodeSeason=v;episodePage=0;render()}})},-2,42,3)
             filters.add(button("Spoiler Shield: ${depth.label}"){SignatureDialog.show(this,"Spoiler Shield",choices=SpoilerShield.Depth.entries.map{v->SignatureDialog.Choice(v.label,depth==v){store.setSpoilerDepth(p.id,v);episodePage=0;render()}})},-2,42,3);body.add(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(filters)},-1,50,0)
             val visible=moduleChapters.filter{ep->val watched=progress(ep.id)?.completed==true;CinemaHomePolicy.episodeMatches(episodeFilter,watched,episodeSeason,ep.number)&&TelevisionContinuity.episodeMatches(ep.number,ep.title,episodeQuery,SpoilerShield.hide(watched,depth,ep.id in revealedEpisodes))}
-            body.add(text("${moduleChapters.count{progress(it.id)?.completed==true}} / ${moduleChapters.size} watched  •  ${visible.size} matching episodes",14f))
+            val watchedCount=moduleChapters.count{progress(it.id)?.completed==true}
+            episodePage=episodePage.coerceIn(0,((visible.size-1).coerceAtLeast(0)/20))
+            body.add(text("$watchedCount / ${moduleChapters.size} watched  •  ${visible.size} matching episodes",14f))
+            if(premiumUi()&&moduleChapters.isNotEmpty())body.add(ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal).apply{max=moduleChapters.size;this.progress=watchedCount;progressTintList=android.content.res.ColorStateList.valueOf(Themes.current.accent)},-1,5,2)
+            if(visible.isEmpty())body.add(text("No episodes match these filters.",14f))
             visible.drop(episodePage*20).take(20).forEach{ep->
                 val pr=progress(ep.id);val hidden=SpoilerShield.hide(pr?.completed==true,depth,ep.id in revealedEpisodes);val supplement=MetadataPolicy.episodeIndex(ep.number)?.let{tmdbSupplement?.episodes?.get(it)}
                 val epName=if(hidden)"Episode ${ep.number}" else ep.title.takeUnless{it.equals("Episode ${ep.number}",true)}?:supplement?.title?.takeIf{it.isNotBlank()}?:ep.title
                 val epArt=if(hidden)"" else ep.artwork.ifBlank{supplement?.image.orEmpty()};val epSynopsis=if(hidden)"" else ep.synopsis.ifBlank{supplement?.synopsis.orEmpty()}
                 val card=row();card.setPadding(dp(4),dp(4),dp(4),dp(4));if(epArt.isNotBlank())card.add(art(Title(hit.first,ep.id,epName,"series","",epArt,emptyList(),"module"),148,84),148,84,2)
-                val labels=col();labels.add(text(epName+(if(pr?.completed==true)"  ✓" else if(pr!=null)"  • ${TelevisionContinuity.progressPercent(pr.position,pr.duration)}%" else ""),19f,true));if(epSynopsis.isNotBlank())labels.add(text(epSynopsis,14f).apply{maxLines=3});if(!hidden&&supplement!=null)labels.add(text(listOfNotNull(supplement.runtime?.let{"$it min"},supplement.airDate.takeIf{it.isNotBlank()},"TMDB").joinToString(" • "),12f));if(hidden)labels.add(button("Reveal"){revealedEpisodes.add(ep.id);render()},100,42);card.addView(labels,LinearLayout.LayoutParams(0,-2,1f))
+                val labels=col();labels.add(text(epName+(if(pr?.completed==true)"  ✓" else if(pr!=null)"  • ${TelevisionContinuity.progressPercent(pr.position,pr.duration)}%" else ""),19f,true));if(epSynopsis.isNotBlank())labels.add(text(epSynopsis,14f).apply{maxLines=3});if(!hidden&&supplement!=null)labels.add(text(listOfNotNull(supplement.runtime?.let{"$it min"},supplement.airDate.takeIf{it.isNotBlank()},"TMDB").joinToString(" • "),12f));if(hidden)labels.add(button("Reveal"){revealedEpisodes.add(ep.id);render()}.apply{tag="focus:episode:${ep.id}:reveal"},100,42);card.addView(labels,LinearLayout.LayoutParams(0,-2,1f))
                 if(ep.sub)card.add(button("Sub / Play"){resolveModule(hit,ep,"sub")}.apply{tag="focus:${ep.id}:sub"},118,46)
                 if(ep.dub)card.add(button("Dub"){resolveModule(hit,ep,"dub")}.apply{tag="focus:${ep.id}:dub"},90,46)
-                if(!ep.sub&&!ep.dub)card.add(button("Play"){resolveModule(hit,ep)},90,46);body.add(card)
+                if(!ep.sub&&!ep.dub)card.add(button("Play"){resolveModule(hit,ep)}.apply{tag="focus:${ep.id}:play"},90,46);body.add(card)
             }
             val pager=row();if(episodePage>0)pager.add(button("Previous episodes"){episodePage--;render()},180,46);if((episodePage+1)*20<visible.size)pager.add(button("Next episodes"){episodePage++;render()},180,46);body.add(pager)
         }
         if(runtimeBusy)body.add(button("Cancel"){cancelModuleTask();runtimeMessage="Cancelled";render()},-1,46)
         body.add(button("Back"){returnFromModuleTitle()},-1,46)
+    }
+    private fun titleMetadataRail(body:LinearLayout,label:String,titles:List<AniListMetadata.PublicTitle>,key:String){
+        if(titles.isEmpty())return
+        body.add(text(label,22f,true),-1,35,0)
+        if(!premiumUi()){titles.forEach{t->body.add(button(t.title){showPublicTitle(t,false)},-1,46)};return}
+        val w=if(lowMemory)112 else 148;val h=w*3/2
+        val cards=titles.distinctBy{it.id}.take(12).map{t->col().apply{
+            id=View.generateViewId();tag="focus:title:metadata:$key:${t.id}";isFocusable=true;isClickable=true;contentDescription="${t.title}, AniList metadata"
+            background=artworkCardBg();setPadding(dp(3),dp(3),dp(3),dp(3));setOnClickListener{showPublicTitle(t,false)};styleFocus(this,artCard=true)
+            add(art(Title("anilist",t.id.toString(),t.title,"anime","",t.cover,emptyList()),w,h).apply{scaleType=ImageView.ScaleType.FIT_CENTER},w,h,0)
+            add(text(t.title,14f,true).apply{maxLines=2;ellipsize=android.text.TextUtils.TruncateAt.END},w,42,2)
+        }}
+        horizontalRail(body,cards,w+8,h+55,h+66,4)
     }
     private fun returnFromModuleTitle(){
         val focus=moduleReturnFocus;val scrollY=moduleReturnScroll
@@ -1222,5 +1367,12 @@ class MainActivity : Activity() {
         }
         return super.dispatchKeyEvent(event)
     }
-    override fun onBackPressed(){if(profile==null){super.onBackPressed();return};if(selected!=null){closeDirectTitle()}else if(page=="ModuleTitle"){returnFromModuleTitle()}else if(page=="ModuleSearch"){cancelModuleTask();page=searchReturnPage?:"Home";searchReturnPage=null;render()}else if(page=="HomeShelf"){backFromHomeShelf()}else if(page in listOf("Discovery","Live","PublicMetadata")){cancelModuleTask();page="Home";render()}else if(page=="Collections"){if(collectionId!=null){collectionId=null;collectionOffset=0;render()}else{page="My List";render()}}else if(page in listOf("Modules","Updates","Reports","Insights","WatchPlans","UpNext")){page="Settings";render()}else if(page!="Home"){page="Home";render()}else showProfiles()}
+    private fun backFromSearch(){
+        val restore=searchReturnPage=="Home"&&homeSearchOwner==profile?.id
+        val focus=homeSearchReturnFocus;val y=homeSearchReturnScroll
+        homeSearchOwner=null;homeSearchReturnFocus=null;homeSearchReturnScroll=0
+        cancelModuleTask();page=searchReturnPage?:"Home";searchReturnPage=null;render()
+        if(restore){val scroll=activeScroll;scroll?.post{if(activeScroll===scroll&&page=="Home"){scroll.scrollTo(0,y);focus?.let{window.decorView.findViewWithTag<View>(it)?.requestFocus()}}}}
+    }
+    override fun onBackPressed(){if(profile==null){super.onBackPressed();return};if(selected!=null){closeDirectTitle()}else if(page=="ModuleTitle"){returnFromModuleTitle()}else if(page=="ModuleSearch"){backFromSearch()}else if(page=="HomeShelf"){backFromHomeShelf()}else if(page in listOf("Discovery","Live","PublicMetadata")){cancelModuleTask();page="Home";render()}else if(page=="Collections"){if(collectionId!=null){collectionId=null;collectionOffset=0;render()}else{page="My List";render()}}else if(page in listOf("Modules","Updates","Reports","Insights","WatchPlans","UpNext")){page="Settings";render()}else if(page!="Home"){page="Home";render()}else showProfiles()}
 }
